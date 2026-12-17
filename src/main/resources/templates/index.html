@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>BUNK DETECTOR</title>
+<style>
+body{font-family:Arial;padding:20px;background:#f0f8ff;text-align:center}
+.box{background:white;padding:20px;border-radius:15px;max-width:600px;margin:15px auto;box-shadow:0 0 10px #ccc}
+input{width:90%;padding:12px;margin:8px;border-radius:8px;border:1px solid #ccc;font-size:16px}
+button{padding:10px 16px;margin:4px;border:none;border-radius:8px;cursor:pointer;color:white;font-weight:bold;font-size:15px}
+.join{background:#22c55e;width:95%;font-size:18px}
+.loginBtn{background:#3b82f6;width:95%;font-size:18px}
+.approve{background:#22c55e}.reject{background:#ef4444}.present{background:#3b82f6}.absent{background:#f97316}
+li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
+#status{margin-top:10px;font-weight:bold;font-size:18px}
+#dashboard{display:none}
+</style>
+</head>
+<body>
+<h1>🎓 Bunk Detector</h1>
+
+<!-- POLICE SIREN SOUND -->
+<audio id="bunkSound" src="https://www.soundjay.com/misc/sounds/police-siren-1.mp3" preload="auto" loop></audio>
+
+<div id="studentSection">
+<div class="box">
+<h2>🎓 Student Join</h2>
+<input id="name" placeholder="ENTER your Name">
+<input id="pin" placeholder="PIN">
+<button class="join" onclick="join()">JOIN CLASS</button>
+<div id="status">NOT joined YET ⚪</div>
+</div>
+</div>
+
+<div id="teacherSection" style="display:none">
+<div class="box" id="loginBox">
+<h2>👨‍🏫 Teacher Login</h2>
+<input type="password" id="pass" placeholder="Teacher Password">
+<button class="loginBtn" onclick="login()">LOGIN</button>
+<p id="msg" style="color:red;font-weight:bold"></p>
+</div>
+<div id="dashboard">
+<div class="box"><h2>👨‍🏫 Teacher - Waiting Approval</h2><ul id="pending"></ul></div>
+<div class="box"><h2>🟢 Live Status</h2><ul id="live"></ul></div>
+</div>
+</div>
+
+<script>
+let myName = "";
+let oldBunk = [];
+if(window.location.pathname.includes("/teacher")){
+  document.getElementById("studentSection").style.display="none";
+  document.getElementById("teacherSection").style.display="block";
+  document.title="Teacher - Bunk Detector";
+} else {
+  document.getElementById("studentSection").style.display="block";
+  document.getElementById("teacherSection").style.display="none";
+  document.title="Student - Bunk Detector";
+}
+function join(){
+  myName = document.getElementById("name").value.trim();
+  let pin = document.getElementById("pin").value.trim();
+  if(!myName || !pin){ alert("Name + Enter the Pin"); return; }
+  fetch(`/request-join?name=${myName}&pin=${pin}`).then(r=>r.text()).then(d=>{
+    if(d==="WRONG_PIN") document.getElementById("status").innerText="❌ Wrong Pin!";
+    else if(d==="NOT_FOUND") document.getElementById("status").innerText="❌ Name not in the list!";
+    else document.getElementById("status").innerText="⏳ Waiting for teacher Approval...";
+    setInterval(()=>{
+      fetch(`/heartbeat?name=${myName}`);
+      fetch(`/live`).then(r=>r.json()).then(data=>{
+        if(data[myName]) document.getElementById("status").innerText = myName + " : " + data[myName];
+      });
+    }, 5000);
+  });
+}
+function login(){
+  let p = document.getElementById("pass").value;
+  fetch(`/teacher-login?password=${p}`).then(r=>r.text()).then(d=>{
+    if(d==="OK"){
+      document.getElementById("loginBox").style.display="none";
+      document.getElementById("dashboard").style.display="block";
+      load();
+      setInterval(load, 3000);
+    } else {
+      document.getElementById("msg").innerText="❌ Password Wrong!";
+    }
+  });
+}
+function load(){
+  fetch("/pending").then(r=>r.json()).then(list=>{
+    let h="";
+    list.forEach(n=>{
+      h+=`<li>${n} <button class="approve" onclick="approve('${n}')">Approve ✅</button> <button class="reject" onclick="reject('${n}')">Reject ❌</button></li>`;
+    });
+    document.getElementById("pending").innerHTML = h || "Nobody in waiting";
+  });
+  fetch("/live").then(r=>r.json()).then(data=>{
+    let h="";
+    for(let name in data){
+      if(data[name].includes("BUNK") && !oldBunk.includes(name)){
+        let sound = document.getElementById("bunkSound");
+        if(sound){ sound.currentTime=0; sound.play(); }
+        alert("🚨 " + name + " student bunk the class! 🔴");
+        if(sound){ sound.pause(); sound.currentTime=0; }
+        oldBunk.push(name);
+      }
+      if(data[name].includes("JOINED")){
+        oldBunk = oldBunk.filter(n => n !== name);
+      }
+      h+=`<li><b>${name}</b> : ${data[name]} <button class="present" onclick="mark('${name}','present')">Present</button> <button class="absent" onclick="mark('${name}','absent')">Absent</button></li>`;
+    }
+    document.getElementById("live").innerHTML = h;
+  });
+}
+function approve(n){ fetch(`/approve/${n}`).then(()=>load()); }
+function reject(n){ fetch(`/reject/${n}`).then(()=>load()); }
+function mark(n,t){ fetch(`/mark/${n}/${t}`).then(r=>r.text()).then(d=>alert(d)); }
+</script>
+</body>
+</html>
