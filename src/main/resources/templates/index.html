@@ -29,6 +29,7 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 <input id="pin" placeholder="PIN">
 <button class="join" onclick="join()">JOIN CLASS</button>
 <div id="status">NOT joined YET ⚪</div>
+<div id="locStatus" style="font-size:14px;color:#666;margin-top:5px"></div>
 </div>
 </div>
 
@@ -48,6 +49,50 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 <script>
 let myName = "";
 let oldBunk = [];
+let heartbeatTimer = null;
+let locationTimer = null;
+let isBunkByLocation = false;
+
+// --- LOCATION CHECK - 30 METER - KALANIVASAL ---
+const CLASS_LAT = 10.2592839;
+const CLASS_LON = 79.2058123;
+const ALLOWED_DISTANCE = 30;
+
+function getDistance(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon/2) * Math.sin(dLon/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+}
+
+function checkLocation() {
+    if (!myName || isBunkByLocation) return;
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+            const dist = getDistance(CLASS_LAT, CLASS_LON, pos.coords.latitude, pos.coords.longitude);
+            let el = document.getElementById("locStatus");
+            if (el) el.innerText = "📍 Distance from Class: " + Math.round(dist) + "m";
+            if (dist > ALLOWED_DISTANCE) {
+                isBunkByLocation = true;
+                // Heartbeat-a Niruthu - Teacher ku 15 sec la BUNK nu theriyum!
+                if (heartbeatTimer) clearInterval(heartbeatTimer);
+                if (locationTimer) clearInterval(locationTimer);
+                document.getElementById("status").innerText = "🚨 BUNK! you are out of the class! " + Math.round(dist) + "m";
+                document.getElementById("status").style.color = "red";
+                alert("🚨 you are out of class room range! BUNK! Distance: " + Math.round(dist) + "m");
+            }
+        }, (err) => {
+            document.getElementById("locStatus").innerText = "⚠️ Location Allow pannu da! GPS On pannu!";
+        });
+    } else {
+        alert("ON the location!");
+    }
+}
+
 if(window.location.pathname.includes("/teacher")){
   document.getElementById("studentSection").style.display="none";
   document.getElementById("teacherSection").style.display="block";
@@ -57,6 +102,7 @@ if(window.location.pathname.includes("/teacher")){
   document.getElementById("teacherSection").style.display="none";
   document.title="Student - Bunk Detector";
 }
+
 function join(){
   myName = document.getElementById("name").value.trim();
   let pin = document.getElementById("pin").value.trim();
@@ -64,15 +110,22 @@ function join(){
   fetch(`/request-join?name=${myName}&pin=${pin}`).then(r=>r.text()).then(d=>{
     if(d==="WRONG_PIN") document.getElementById("status").innerText="❌ Wrong Pin!";
     else if(d==="NOT_FOUND") document.getElementById("status").innerText="❌ Name not in the list!";
-    else document.getElementById("status").innerText="⏳ Waiting for teacher Approval...";
-    setInterval(()=>{
-      fetch(`/heartbeat?name=${myName}`);
-      fetch(`/live`).then(r=>r.json()).then(data=>{
-        if(data[myName]) document.getElementById("status").innerText = myName + " : " + data[myName];
-      });
-    }, 5000);
+    else {
+      document.getElementById("status").innerText="⏳ Waiting for teacher Approval...";
+      // Location Permission Kekkanum + Check Start
+      checkLocation();
+      locationTimer = setInterval(checkLocation, 10000);
+      heartbeatTimer = setInterval(()=>{
+        if(isBunkByLocation) return;
+        fetch(`/heartbeat?name=${myName}`);
+        fetch(`/live`).then(r=>r.json()).then(data=>{
+          if(data[myName]) document.getElementById("status").innerText = myName + " : " + data[myName];
+        });
+      }, 5000);
+    }
   });
 }
+
 function login(){
   let p = document.getElementById("pass").value;
   fetch(`/teacher-login?password=${p}`).then(r=>r.text()).then(d=>{
@@ -86,6 +139,7 @@ function login(){
     }
   });
 }
+
 function load(){
   fetch("/pending").then(r=>r.json()).then(list=>{
     let h="";
