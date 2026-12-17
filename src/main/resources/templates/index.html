@@ -10,10 +10,43 @@ input{width:90%;padding:12px;margin:8px;border-radius:8px;border:1px solid #ccc;
 button{padding:10px 16px;margin:4px;border:none;border-radius:8px;cursor:pointer;color:white;font-weight:bold;font-size:15px}
 .join{background:#22c55e;width:95%;font-size:18px}
 .loginBtn{background:#3b82f6;width:95%;font-size:18px}
+.welcomeBtn{width:95%;padding:16px;font-size:20px;margin:10px}
+.studentBtn{background:#22c55e}
+.teacherBtn{background:#3b82f6}
 .approve{background:#22c55e}.reject{background:#ef4444}.present{background:#3b82f6}.absent{background:#f97316}
 li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 #status{margin-top:10px;font-weight:bold;font-size:18px}
 #dashboard{display:none}
+
+/* --- 3D WELCOME ANIMATION --- */
+.welcome3D{
+  font-size:52px;
+  font-weight:900;
+  margin:5px;
+  animation: bounce3D 2s ease-in-out infinite;
+  background: linear-gradient(45deg,#22c55e,#3b82f6,#a855f7,#f97316);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+@keyframes bounce3D{
+  0%,100%{transform:translateY(0) rotate(-1deg) scale(1)}
+  50%{transform:translateY(-15px) rotate(1deg) scale(1.05)}
+}
+.floatBox{ animation: floatBox 3s ease-in-out infinite; }
+@keyframes floatBox{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-10px)}
+}
+.emojiBounce{
+  font-size:70px;
+  display:inline-block;
+  animation: emojiJump 1.2s ease-in-out infinite;
+}
+@keyframes emojiJump{
+  0%,100%{transform:translateY(0) rotate(0deg)}
+  50%{transform:translateY(-18px) rotate(8deg)}
+}
 </style>
 </head>
 <body>
@@ -22,7 +55,19 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 <!-- POLICE SIREN SOUND -->
 <audio id="bunkSound" src="https://www.soundjay.com/misc/sounds/police-siren-1.mp3" preload="auto" loop></audio>
 
-<div id="studentSection">
+<!-- WELCOME PAGE - 3D ANIMATION -->
+<div id="welcomeSection">
+<div class="box floatBox">
+<span class="emojiBounce">🎓</span>
+<h2 class="welcome3D">WELCOME!</h2>
+<p style="font-size:18px;font-weight:bold;color:#555;margin:0">BUNK DETECTOR</p>
+<p style="font-size:14px;color:#888">Kalanivasal School | 30m Geo-Fencing Active 📍</p>
+<button class="welcomeBtn studentBtn" onclick="goStudent()">🎓 I'M STUDENT</button>
+<button class="welcomeBtn teacherBtn" onclick="goTeacher()">👨‍🏫 I'M TEACHER</button>
+</div>
+</div>
+
+<div id="studentSection" style="display:none">
 <div class="box">
 <h2>🎓 Student Join</h2>
 <input id="name" placeholder="ENTER your Name">
@@ -30,6 +75,7 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 <button class="join" onclick="join()">JOIN CLASS</button>
 <div id="status">NOT joined YET ⚪</div>
 <div id="locStatus" style="font-size:14px;color:#666;margin-top:5px"></div>
+<button onclick="goHome()" style="background:#999;margin-top:10px">⬅ Back</button>
 </div>
 </div>
 
@@ -39,6 +85,7 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 <input type="password" id="pass" placeholder="Teacher Password">
 <button class="loginBtn" onclick="login()">LOGIN</button>
 <p id="msg" style="color:red;font-weight:bold"></p>
+<button onclick="goHome()" style="background:#999;margin-top:10px">⬅ Back</button>
 </div>
 <div id="dashboard">
 <div class="box"><h2>👨‍🏫 Teacher - Waiting Approval</h2><ul id="pending"></ul></div>
@@ -78,7 +125,7 @@ function checkLocation() {
             if (el) el.innerText = "📍 Distance from Class: " + Math.round(dist) + "m";
             if (dist > ALLOWED_DISTANCE) {
                 isBunkByLocation = true;
-                // Heartbeat-a Niruthu - Teacher ku 15 sec la BUNK nu theriyum!
+                localStorage.setItem("bunked_"+myName, "yes");
                 if (heartbeatTimer) clearInterval(heartbeatTimer);
                 if (locationTimer) clearInterval(locationTimer);
                 document.getElementById("status").innerText = "🚨 BUNK! you are out of the class! " + Math.round(dist) + "m";
@@ -93,26 +140,62 @@ function checkLocation() {
     }
 }
 
-if(window.location.pathname.includes("/teacher")){
+// --- WELCOME NAVIGATION ---
+function showOnly(id){
+  document.getElementById("welcomeSection").style.display="none";
   document.getElementById("studentSection").style.display="none";
-  document.getElementById("teacherSection").style.display="block";
-  document.title="Teacher - Bunk Detector";
-} else {
-  document.getElementById("studentSection").style.display="block";
   document.getElementById("teacherSection").style.display="none";
-  document.title="Student - Bunk Detector";
+  document.getElementById(id).style.display="block";
+}
+function goStudent(){ showOnly("studentSection"); document.title="Student - Bunk Detector"; }
+function goTeacher(){ showOnly("teacherSection"); document.title="Teacher - Bunk Detector"; }
+function goHome(){ showOnly("welcomeSection"); document.title="BUNK DETECTOR"; }
+
+if(window.location.pathname.includes("/teacher")){
+  goTeacher();
+} else if(window.location.pathname.includes("/student")){
+  goStudent();
+} else {
+  showOnly("welcomeSection");
 }
 
 function join(){
   myName = document.getElementById("name").value.trim();
   let pin = document.getElementById("pin").value.trim();
   if(!myName || !pin){ alert("Name + Enter the Pin"); return; }
+
+  // Oru thadava BUNK adichitta thirumba join panna mudiyathu!
+  if(localStorage.getItem("bunked_"+myName) === "yes"){
+    document.getElementById("status").innerText = "🚨 Nee Already BUNK adichitta! Thirumba Join panna Mudiyathu! Teacher kitta kelu!";
+    document.getElementById("status").style.color = "red";
+    return;
+  }
+
+  // JOIN pannurathukku MUNNADIYE Location Check!
+  if (navigator.geolocation) {
+    document.getElementById("status").innerText = "📍 Location Check pannuren...";
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const dist = getDistance(CLASS_LAT, CLASS_LON, pos.coords.latitude, pos.coords.longitude);
+      document.getElementById("locStatus").innerText = "📍 Distance from Class: " + Math.round(dist) + "m";
+      if (dist > ALLOWED_DISTANCE) {
+        document.getElementById("status").innerText = "❌ Nee Class la illa! " + Math.round(dist) + "m Veliya irukka! Class ku Vaa!";
+        document.getElementById("status").style.color = "red";
+        alert("❌ Nee Class la illa da! " + Math.round(dist) + "m Veliya irukka! Class ku Vaa!");
+        return;
+      }
+      doJoin(myName, pin);
+    }, () => { alert("Location Allow pannu da! Illana Join panna Mudiyathu!"); });
+  } else {
+    alert("ON the location!");
+  }
+}
+
+function doJoin(myName, pin){
   fetch(`/request-join?name=${myName}&pin=${pin}`).then(r=>r.text()).then(d=>{
     if(d==="WRONG_PIN") document.getElementById("status").innerText="❌ Wrong Pin!";
     else if(d==="NOT_FOUND") document.getElementById("status").innerText="❌ Name not in the list!";
     else {
       document.getElementById("status").innerText="⏳ Waiting for teacher Approval...";
-      // Location Permission Kekkanum + Check Start
       checkLocation();
       locationTimer = setInterval(checkLocation, 10000);
       heartbeatTimer = setInterval(()=>{
