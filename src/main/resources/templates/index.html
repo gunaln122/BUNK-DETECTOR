@@ -26,10 +26,15 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 @keyframes floatBox{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 .emojiBounce{font-size:70px;display:inline-block;animation:emojiJump 1.2s ease-in-out infinite}
 @keyframes emojiJump{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px) rotate(8deg)}}
+.flower{position:fixed;top:-40px;font-size:32px;z-index:9999;pointer-events:none;animation:fall 2.5s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg);opacity:0}}
+#danger{position:fixed;inset:0;background:rgba(255,0,0,.88);color:white;display:none;align-items:center;justify-content:center;font-size:44px;font-weight:bold;z-index:9999;text-align:center;animation:shake .15s infinite}
+@keyframes shake{0%{transform:translate(2px,0)}50%{transform:translate(-2px,2px)}100%{transform:translate(0,-2px)}}
 </style>
 </head>
 <body>
 <h1>🎓 Bunk Detector</h1>
+<div id="danger">⚠️ DANGER ⚠️<br>ABSENT!</div>
 <audio id="bunkSound" src="https://www.soundjay.com/misc/sounds/police-siren-1.mp3" preload="auto" loop></audio>
 
 <div id="welcomeSection"><div class="box floatBox">
@@ -75,7 +80,24 @@ let faceVerified=false,cameraStarted=false,modelReady=false;
 const CLASS_LAT=10.2592839,CLASS_LON=79.2058123,ALLOWED_DISTANCE=30;
 const MODEL_URL="https://justadudewhohacks.github.io/face-api.js/models";
 
-// --- FACE VERIFICATION (CAMERA FIRST) ---
+function flowerEffect(){
+  const flowers=['🌸','🌼','🌺','🌷','💐','🌻'];
+  for(let i=0;i<50;i++){
+    const f=document.createElement('div');
+    f.className='flower';
+    f.innerText=flowers[Math.floor(Math.random()*flowers.length)];
+    f.style.left=Math.random()*100+'vw';
+    f.style.animationDelay=(Math.random()*0.6)+'s';
+    document.body.appendChild(f);
+    setTimeout(()=>f.remove(),3400);
+  }
+}
+function dangerEffect(){
+  const d=document.getElementById('danger');
+  d.style.display='flex';
+  setTimeout(()=>d.style.display='none',1300);
+}
+
 async function startCamera(){
   if(cameraStarted)return;
   const result=document.getElementById("faceResult");
@@ -92,9 +114,7 @@ async function startCamera(){
     await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
     modelReady=true;
     result.innerText="✅ Ready! Name type panni Face Register pannu";
-  }catch(e){
-    result.innerText="❌ "+e.name+": "+e.message;
-  }
+  }catch(e){result.innerText="❌ "+e.name+": "+e.message;}
 }
 async function getFace(){
   const video=document.getElementById("video");
@@ -130,7 +150,6 @@ async function verifyFace(){
 }
 document.getElementById("name").addEventListener("input",()=>{faceVerified=false;});
 
-// --- LOCATION ---
 function getDistance(lat1,lon1,lat2,lon2){
   const R=6371000,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
   const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
@@ -146,12 +165,12 @@ function checkLocation(){
       clearInterval(heartbeatTimer);clearInterval(locationTimer);
       document.getElementById("status").innerText="🚨 BUNK! "+Math.round(dist)+"m veliya irukka!";
       document.getElementById("status").style.color="red";
+      dangerEffect();
       alert("🚨 BUNK! Distance: "+Math.round(dist)+"m");
     }
   },()=>{document.getElementById("locStatus").innerText="⚠️ Location Allow pannu da!";});
 }
 
-// --- NAVIGATION ---
 function showOnly(id){["welcomeSection","studentSection","teacherSection"].forEach(x=>document.getElementById(x).style.display="none");document.getElementById(id).style.display="block";}
 function goStudent(){showOnly("studentSection");document.title="Student - Bunk Detector";startCamera();}
 function goTeacher(){showOnly("teacherSection");document.title="Teacher - Bunk Detector";}
@@ -215,6 +234,7 @@ function load(){
     for(let name in data){
       if(data[name].includes("BUNK")&&!oldBunk.includes(name)){
         let s=document.getElementById("bunkSound");s.currentTime=0;s.play();
+        dangerEffect();
         alert("🚨 "+name+" bunk adichitan! 🔴");s.pause();oldBunk.push(name);
       }
       if(data[name].includes("JOINED"))oldBunk=oldBunk.filter(n=>n!==name);
@@ -229,7 +249,10 @@ function load(){
 }
 function approve(n){fetch(`/approve/${n}`).then(load);}
 function reject(n){fetch(`/reject/${n}`).then(load);}
-function mark(n,t){fetch(`/mark/${n}/${t}`).then(r=>r.text()).then(alert);}
+function mark(n,t){
+  if(t==='present')flowerEffect(); else dangerEffect();
+  fetch(`/mark/${n}/${t}`).then(r=>r.text()).then(msg=>{setTimeout(()=>alert(msg),t==='present'?600:1400);load();});
+}
 async function showHistory(name){
   let res=await fetch('/history/'+name);
   let d=await res.json();
