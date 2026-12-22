@@ -28,11 +28,23 @@ li{list-style:none;text-align:left;padding:8px;border-bottom:1px solid #eee}ul{p
 @keyframes rain{to{transform:translate(-70px,115vh)}}
 #lightning{position:fixed;inset:0;background:#fff;opacity:0;z-index:3;pointer-events:none}
 .cloud{position:fixed;top:-28px;font-size:95px;filter:brightness(.35);z-index:1}
-#tom{position:fixed;left:-100px;bottom:5px;width:95px;z-index:98;text-align:center;animation:tom 14s linear infinite;pointer-events:none}
+#tom{position:fixed;left:-100px;bottom:5px;width:95px;z-index:98;animation:tom 14s linear infinite;pointer-events:none}
 #tom img{width:95px;animation:b .35s infinite alternate}
-#tom span{background:#fff;font-size:12px;font-weight:bold;padding:4px 8px;border-radius:12px}
 @keyframes tom{0%{left:-100px}48%{left:calc(100vw - 105px);transform:scaleX(1)}50%{left:calc(100vw - 105px);transform:scaleX(-1)}100%{left:-100px;transform:scaleX(-1)}}
+#intro{position:fixed;inset:0;z-index:1000;background:radial-gradient(circle,#fff7cc,#7dd3fc 45%,#020617 80%);display:flex;overflow:hidden;animation:introOut .7s 3s forwards}
+.door{width:50%;height:100%;background:repeating-linear-gradient(90deg,#451a03 0 35px,#78350f 35px 70px);border:6px solid #290f02;box-sizing:border-box;position:relative;z-index:2}
+.door:after{content:"●";position:absolute;top:50%;color:gold;font-size:34px}
+#doorL{transform-origin:left;animation:openL 1.7s .5s forwards}#doorL:after{right:18px}
+#doorR{transform-origin:right;animation:openR 1.7s .5s forwards}#doorR:after{left:18px}
+@keyframes openL{to{transform:perspective(700px) rotateY(-108deg)}}
+@keyframes openR{to{transform:perspective(700px) rotateY(108deg)}}
+#introText{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:54px;font-weight:900;letter-spacing:3px;text-shadow:0 0 25px gold,0 4px 8px #000;opacity:0;animation:welcomeIn 1.2s 1.3s forwards}
+#introText small{font-size:20px;letter-spacing:5px}
+@keyframes welcomeIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+@keyframes introOut{to{opacity:0;visibility:hidden}}
 </style></head><body>
+<div id="intro"><div class="door" id="doorL"></div><div class="door" id="doorR"></div>
+<div id="introText">✨ WELCOME ✨<small>BUNK DETECTOR</small></div></div>
 <div id="lightning"></div><div class="cloud" style="left:-15px">☁️</div><div class="cloud" style="right:-15px">☁️</div>
 <h1>🎓 Bunk Detector</h1><div id="clock"></div><div id="danger">⚠️ DANGER ⚠️<br>ABSENT!</div>
 <div id="welcome"><div class="box"><div style="font-size:70px">🎓</div><h2 class="welcome3D">WELCOME!</h2>
@@ -54,7 +66,7 @@ li{list-style:none;text-align:left;padding:8px;border-bottom:1px solid #eee}ul{p
 <input type="password" id="pass" placeholder="Password">
 <button class="loginBtn" onclick="login()">LOGIN</button><p id="msg" style="color:red"></p>
 <button onclick="goHome()" style="background:#999">⬅ Back</button></div>
-<div id="dashboard"><div id="tom"><span>👀 Watching...</span><img src="https://upload.wikimedia.org/wikipedia/en/5/53/Tom_Cat.png"></div>
+<div id="dashboard"><div id="tom"><img src="https://upload.wikimedia.org/wikipedia/en/5/53/Tom_Cat.png"></div>
 <div class="box"><h2>👨‍🏫 Waiting Approval</h2><ul id="pending"></ul></div>
 <div class="box"><h2>📝 Leave Requests</h2><ul id="leaves"></ul></div>
 <div class="box"><h2><span class="siren"></span>Live Status<span class="siren"></span></h2>
@@ -63,7 +75,7 @@ li{list-style:none;text-align:left;padding:8px;border-bottom:1px solid #eee}ul{p
 <script>
 let $=id=>document.getElementById(id);
 setInterval(()=>{let n=new Date();$("clock").innerText="📅 "+n.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" | 🕐 "+n.toLocaleTimeString("en-IN")},1000);
-for(let i=0;i<70;i++){let r=document.createElement("div");r.className="rain";r.style.left=Math.random()*110+"vw";r.style.animationDuration=(.45+Math.random()*.5)+"s";r.style.animationDelay=-Math.random()+"s";document.body.append(r)}
+for(let i=0;i<60;i++){let r=document.createElement("div");r.className="rain";r.style.left=Math.random()*110+"vw";r.style.animationDuration=(.45+Math.random()*.5)+"s";r.style.animationDelay=-Math.random()+"s";document.body.append(r)}
 (function thunder(){let l=$("lightning");l.style.opacity=.9;setTimeout(()=>l.style.opacity=0,100);setTimeout(()=>l.style.opacity=.7,200);setTimeout(()=>l.style.opacity=0,320);setTimeout(thunder,4000+Math.random()*5000)})();
 let myName="",old=[],faceOk=false,cam=false,model=false,bunk=false,ht,lt;
 const LAT=10.2592839,LON=79.2058123,M="https://justadudewhohacks.github.io/face-api.js/models";
