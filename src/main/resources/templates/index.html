@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>BUNK DETECTOR</title>
+<script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
 <style>
 body{font-family:Arial;padding:20px;background:#f0f8ff;text-align:center}
 .box{background:white;padding:20px;border-radius:15px;max-width:600px;margin:15px auto;box-shadow:0 0 10px #ccc}
@@ -17,45 +18,21 @@ button{padding:10px 16px;margin:4px;border:none;border-radius:8px;cursor:pointer
 li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 #status{margin-top:10px;font-weight:bold;font-size:18px}
 #dashboard{display:none}
-
-/* --- 3D WELCOME ANIMATION --- */
-.welcome3D{
-  font-size:52px;
-  font-weight:900;
-  margin:5px;
-  animation: bounce3D 2s ease-in-out infinite;
-  background: linear-gradient(45deg,#22c55e,#3b82f6,#a855f7,#f97316);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-@keyframes bounce3D{
-  0%,100%{transform:translateY(0) rotate(-1deg) scale(1)}
-  50%{transform:translateY(-15px) rotate(1deg) scale(1.05)}
-}
-.floatBox{ animation: floatBox 3s ease-in-out infinite; }
-@keyframes floatBox{
-  0%,100%{transform:translateY(0)}
-  50%{transform:translateY(-10px)}
-}
-.emojiBounce{
-  font-size:70px;
-  display:inline-block;
-  animation: emojiJump 1.2s ease-in-out infinite;
-}
-@keyframes emojiJump{
-  0%,100%{transform:translateY(0) rotate(0deg)}
-  50%{transform:translateY(-18px) rotate(8deg)}
-}
+#video{width:90%;max-width:320px;border-radius:12px;background:#000;margin:10px}
+.faceBtn{background:#a855f7;width:45%}
+#faceResult{font-weight:bold;margin:8px}
+.welcome3D{font-size:52px;font-weight:900;margin:5px;animation:bounce3D 2s ease-in-out infinite;background:linear-gradient(45deg,#22c55e,#3b82f6,#a855f7,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+@keyframes bounce3D{0%,100%{transform:translateY(0) rotate(-1deg) scale(1)}50%{transform:translateY(-15px) rotate(1deg) scale(1.05)}}
+.floatBox{animation:floatBox 3s ease-in-out infinite}
+@keyframes floatBox{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.emojiBounce{font-size:70px;display:inline-block;animation:emojiJump 1.2s ease-in-out infinite}
+@keyframes emojiJump{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-18px) rotate(8deg)}}
 </style>
 </head>
 <body>
 <h1>🎓 Bunk Detector</h1>
-
-<!-- POLICE SIREN SOUND -->
 <audio id="bunkSound" src="https://www.soundjay.com/misc/sounds/police-siren-1.mp3" preload="auto" loop></audio>
 
-<!-- WELCOME PAGE - 3D ANIMATION -->
 <div id="welcomeSection">
 <div class="box floatBox">
 <span class="emojiBounce">🎓</span>
@@ -72,6 +49,12 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 <h2>🎓 Student Join</h2>
 <input id="name" placeholder="ENTER your Name">
 <input id="pin" placeholder="PIN">
+<video id="video" autoplay muted playsinline></video>
+<div>
+<button class="faceBtn" onclick="registerFace()">📸 Face Register</button>
+<button class="faceBtn" onclick="verifyFace()">✅ Face Verify</button>
+</div>
+<div id="faceResult">Camera loading...</div>
 <button class="join" onclick="join()">JOIN CLASS</button>
 <div id="status">NOT joined YET ⚪</div>
 <div id="locStatus" style="font-size:14px;color:#666;margin-top:5px"></div>
@@ -94,164 +77,156 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 </div>
 
 <script>
-let myName = "";
-let oldBunk = [];
-let heartbeatTimer = null;
-let locationTimer = null;
-let isBunkByLocation = false;
+let myName="", oldBunk=[], heartbeatTimer=null, locationTimer=null, isBunkByLocation=false;
+let faceVerified=false, cameraStarted=false;
+const CLASS_LAT=10.2592839, CLASS_LON=79.2058123, ALLOWED_DISTANCE=30;
+const MODEL_URL="https://justadudewhohacks.github.io/face-api.js/models";
 
-// --- LOCATION CHECK - 30 METER - KALANIVASAL ---
-const CLASS_LAT = 10.2592839;
-const CLASS_LON = 79.2058123;
-const ALLOWED_DISTANCE = 30;
-
-function getDistance(lat1, lon1, lat2, lon2) {
-    const R = 6371000;
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-              Math.sin(dLon/2) * Math.sin(dLon/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-    return R * c;
+// --- FACE VERIFICATION ---
+async function startCamera(){
+  if(cameraStarted) return;
+  try{
+    document.getElementById("faceResult").innerText="Face model loading...";
+    await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+    await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+    await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});
+    document.getElementById("video").srcObject=stream;
+    cameraStarted=true;
+    document.getElementById("faceResult").innerText="📸 Name type panni Face Register / Verify pannu";
+  }catch(e){
+    document.getElementById("faceResult").innerText="❌ Camera Allow pannu da!";
+  }
 }
+async function getFace(){
+  const res=await faceapi.detectSingleFace(document.getElementById("video"),new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+  return res ? res.descriptor : null;
+}
+async function registerFace(){
+  let name=document.getElementById("name").value.trim();
+  if(!name){alert("First Name type pannu");return;}
+  document.getElementById("faceResult").innerText="Face paakuren...";
+  const face=await getFace();
+  if(!face){document.getElementById("faceResult").innerText="❌ Face theriyala, camera paaru";return;}
+  localStorage.setItem("face_"+name,JSON.stringify(Array.from(face)));
+  faceVerified=true;
+  document.getElementById("faceResult").innerText="✅ Face register aayiduchu, ippo JOIN pannu";
+}
+async function verifyFace(){
+  let name=document.getElementById("name").value.trim();
+  if(!name){alert("First Name type pannu");return;}
+  let saved=localStorage.getItem("face_"+name);
+  if(!saved){alert("First Face Register pannu");return;}
+  document.getElementById("faceResult").innerText="Verify pannuren...";
+  const current=await getFace();
+  if(!current){document.getElementById("faceResult").innerText="❌ Face theriyala, camera paaru";return;}
+  const distance=faceapi.euclideanDistance(new Float32Array(JSON.parse(saved)),current);
+  faceVerified=distance<0.6;
+  document.getElementById("faceResult").innerText=faceVerified?"✅ Verified! Ippo JOIN pannu":"❌ Match aagala! Vera aal!";
+}
+document.getElementById("name").addEventListener("input",()=>{faceVerified=false;});
 
-function checkLocation() {
-    if (!myName || isBunkByLocation) return;
-    if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition((pos) => {
-            const dist = getDistance(CLASS_LAT, CLASS_LON, pos.coords.latitude, pos.coords.longitude);
-            let el = document.getElementById("locStatus");
-            if (el) el.innerText = "📍 Distance from Class: " + Math.round(dist) + "m";
-            if (dist > ALLOWED_DISTANCE) {
-                isBunkByLocation = true;
-                localStorage.setItem("bunked_"+myName, "yes");
-                if (heartbeatTimer) clearInterval(heartbeatTimer);
-                if (locationTimer) clearInterval(locationTimer);
-                document.getElementById("status").innerText = "🚨 BUNK! you are out of the class! " + Math.round(dist) + "m";
-                document.getElementById("status").style.color = "red";
-                alert("🚨 you are out of class room range! BUNK! Distance: " + Math.round(dist) + "m");
-            }
-        }, (err) => {
-            document.getElementById("locStatus").innerText = "⚠️ Location Allow pannu da! GPS On pannu!";
-        });
-    } else {
-        alert("ON the location!");
+// --- LOCATION ---
+function getDistance(lat1,lon1,lat2,lon2){
+  const R=6371000,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function checkLocation(){
+  if(!myName||isBunkByLocation)return;
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const dist=getDistance(CLASS_LAT,CLASS_LON,pos.coords.latitude,pos.coords.longitude);
+    document.getElementById("locStatus").innerText="📍 Distance from Class: "+Math.round(dist)+"m";
+    if(dist>ALLOWED_DISTANCE){
+      isBunkByLocation=true;
+      localStorage.setItem("bunked_"+myName,"yes");
+      clearInterval(heartbeatTimer);clearInterval(locationTimer);
+      document.getElementById("status").innerText="🚨 BUNK! "+Math.round(dist)+"m veliya irukka!";
+      document.getElementById("status").style.color="red";
+      alert("🚨 BUNK! Distance: "+Math.round(dist)+"m");
     }
+  },()=>{document.getElementById("locStatus").innerText="⚠️ Location Allow pannu da!";});
 }
 
-// --- WELCOME NAVIGATION ---
+// --- NAVIGATION ---
 function showOnly(id){
-  document.getElementById("welcomeSection").style.display="none";
-  document.getElementById("studentSection").style.display="none";
-  document.getElementById("teacherSection").style.display="none";
+  ["welcomeSection","studentSection","teacherSection"].forEach(x=>document.getElementById(x).style.display="none");
   document.getElementById(id).style.display="block";
 }
-function goStudent(){ showOnly("studentSection"); document.title="Student - Bunk Detector"; }
-function goTeacher(){ showOnly("teacherSection"); document.title="Teacher - Bunk Detector"; }
-function goHome(){ showOnly("welcomeSection"); document.title="BUNK DETECTOR"; }
-
-if(window.location.pathname.includes("/teacher")){
-  goTeacher();
-} else if(window.location.pathname.includes("/student")){
-  goStudent();
-} else {
-  showOnly("welcomeSection");
-}
+function goStudent(){showOnly("studentSection");document.title="Student - Bunk Detector";startCamera();}
+function goTeacher(){showOnly("teacherSection");document.title="Teacher - Bunk Detector";}
+function goHome(){showOnly("welcomeSection");document.title="BUNK DETECTOR";}
+if(location.pathname.includes("/teacher"))goTeacher();
+else if(location.pathname.includes("/student"))goStudent();
+else showOnly("welcomeSection");
 
 function join(){
-  myName = document.getElementById("name").value.trim();
-  let pin = document.getElementById("pin").value.trim();
-  if(!myName || !pin){ alert("Name + Enter the Pin"); return; }
-
-  // Oru thadava BUNK adichitta thirumba join panna mudiyathu!
-  if(localStorage.getItem("bunked_"+myName) === "yes"){
-    document.getElementById("status").innerText = "🚨 Nee Already BUNK adichitta! Thirumba Join panna Mudiyathu! Teacher kitta kelu!";
-    document.getElementById("status").style.color = "red";
-    return;
+  myName=document.getElementById("name").value.trim();
+  let pin=document.getElementById("pin").value.trim();
+  if(!myName||!pin){alert("Name + PIN podu");return;}
+  if(!faceVerified){alert("📸 First Face Register / Verify pannu da!");return;}
+  if(localStorage.getItem("bunked_"+myName)==="yes"){
+    document.getElementById("status").innerText="🚨 Already BUNK! Teacher kitta kelu!";
+    document.getElementById("status").style.color="red";return;
   }
-
-  // JOIN pannurathukku MUNNADIYE Location Check!
-  if (navigator.geolocation) {
-    document.getElementById("status").innerText = "📍 Location Check pannuren...";
-    navigator.geolocation.getCurrentPosition((pos) => {
-      const dist = getDistance(CLASS_LAT, CLASS_LON, pos.coords.latitude, pos.coords.longitude);
-      document.getElementById("locStatus").innerText = "📍 Distance from Class: " + Math.round(dist) + "m";
-      if (dist > ALLOWED_DISTANCE) {
-        document.getElementById("status").innerText = "❌ Nee Class la illa! " + Math.round(dist) + "m Veliya irukka! Class ku Vaa!";
-        document.getElementById("status").style.color = "red";
-        alert("❌ Nee Class la illa da! " + Math.round(dist) + "m Veliya irukka! Class ku Vaa!");
-        return;
-      }
-      doJoin(myName, pin);
-    }, () => { alert("Location Allow pannu da! Illana Join panna Mudiyathu!"); });
-  } else {
-    alert("ON the location!");
-  }
+  document.getElementById("status").innerText="📍 Location Check pannuren...";
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const dist=getDistance(CLASS_LAT,CLASS_LON,pos.coords.latitude,pos.coords.longitude);
+    document.getElementById("locStatus").innerText="📍 Distance from Class: "+Math.round(dist)+"m";
+    if(dist>ALLOWED_DISTANCE){
+      document.getElementById("status").innerText="❌ Class la illa! "+Math.round(dist)+"m veliya!";
+      document.getElementById("status").style.color="red";return;
+    }
+    doJoin(myName,pin);
+  },()=>alert("Location Allow pannu da!"));
 }
-
-function doJoin(myName, pin){
+function doJoin(myName,pin){
   fetch(`/request-join?name=${myName}&pin=${pin}`).then(r=>r.text()).then(d=>{
-    if(d==="WRONG_PIN") document.getElementById("status").innerText="❌ Wrong Pin!";
-    else if(d==="NOT_FOUND") document.getElementById("status").innerText="❌ Name not in the list!";
-    else {
+    if(d==="WRONG_PIN")document.getElementById("status").innerText="❌ Wrong Pin!";
+    else if(d==="NOT_FOUND")document.getElementById("status").innerText="❌ Name not in the list!";
+    else{
       document.getElementById("status").innerText="⏳ Waiting for teacher Approval...";
       checkLocation();
-      locationTimer = setInterval(checkLocation, 10000);
-      heartbeatTimer = setInterval(()=>{
-        if(isBunkByLocation) return;
+      locationTimer=setInterval(checkLocation,10000);
+      heartbeatTimer=setInterval(()=>{
+        if(isBunkByLocation)return;
         fetch(`/heartbeat?name=${myName}`);
         fetch(`/live`).then(r=>r.json()).then(data=>{
-          if(data[myName]) document.getElementById("status").innerText = myName + " : " + data[myName];
+          if(data[myName])document.getElementById("status").innerText=myName+" : "+data[myName];
         });
-      }, 5000);
+      },5000);
     }
   });
 }
-
 function login(){
-  let p = document.getElementById("pass").value;
-  fetch(`/teacher-login?password=${p}`).then(r=>r.text()).then(d=>{
+  fetch(`/teacher-login?password=${document.getElementById("pass").value}`).then(r=>r.text()).then(d=>{
     if(d==="OK"){
       document.getElementById("loginBox").style.display="none";
       document.getElementById("dashboard").style.display="block";
-      load();
-      setInterval(load, 3000);
-    } else {
-      document.getElementById("msg").innerText="❌ Password Wrong!";
-    }
+      load();setInterval(load,3000);
+    }else document.getElementById("msg").innerText="❌ Password Wrong!";
   });
 }
-
 function load(){
   fetch("/pending").then(r=>r.json()).then(list=>{
-    let h="";
-    list.forEach(n=>{
-      h+=`<li>${n} <button class="approve" onclick="approve('${n}')">Approve ✅</button> <button class="reject" onclick="reject('${n}')">Reject ❌</button></li>`;
-    });
-    document.getElementById("pending").innerHTML = h || "Nobody in waiting";
+    document.getElementById("pending").innerHTML=list.map(n=>`<li>${n} <button class="approve" onclick="approve('${n}')">Approve ✅</button> <button class="reject" onclick="reject('${n}')">Reject ❌</button></li>`).join("")||"Nobody in waiting";
   });
   fetch("/live").then(r=>r.json()).then(data=>{
     let h="";
     for(let name in data){
-      if(data[name].includes("BUNK") && !oldBunk.includes(name)){
-        let sound = document.getElementById("bunkSound");
-        if(sound){ sound.currentTime=0; sound.play(); }
-        alert("🚨 " + name + " student bunk the class! 🔴");
-        if(sound){ sound.pause(); sound.currentTime=0; }
-        oldBunk.push(name);
+      if(data[name].includes("BUNK")&&!oldBunk.includes(name)){
+        let s=document.getElementById("bunkSound");s.currentTime=0;s.play();
+        alert("🚨 "+name+" bunk adichitan! 🔴");s.pause();oldBunk.push(name);
       }
-      if(data[name].includes("JOINED")){
-        oldBunk = oldBunk.filter(n => n !== name);
-      }
+      if(data[name].includes("JOINED"))oldBunk=oldBunk.filter(n=>n!==name);
       h+=`<li><b>${name}</b> : ${data[name]} <button class="present" onclick="mark('${name}','present')">Present</button> <button class="absent" onclick="mark('${name}','absent')">Absent</button></li>`;
     }
-    document.getElementById("live").innerHTML = h;
+    document.getElementById("live").innerHTML=h;
   });
 }
-function approve(n){ fetch(`/approve/${n}`).then(()=>load()); }
-function reject(n){ fetch(`/reject/${n}`).then(()=>load()); }
-function mark(n,t){ fetch(`/mark/${n}/${t}`).then(r=>r.text()).then(d=>alert(d)); }
+function approve(n){fetch(`/approve/${n}`).then(load);}
+function reject(n){fetch(`/reject/${n}`).then(load);}
+function mark(n,t){fetch(`/mark/${n}/${t}`).then(r=>r.text()).then(alert);}
 </script>
 </body>
 </html>
