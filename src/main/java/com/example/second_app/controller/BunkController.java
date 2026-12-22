@@ -1,9 +1,10 @@
 package com.example.second_app.controller;
-import com.example.second_app.model.LeaveRequest;
-import com.example.second_app.repository.LeaveRepository;
+
 import com.example.second_app.model.Attendance;
+import com.example.second_app.model.LeaveRequest;
 import com.example.second_app.model.Student;
 import com.example.second_app.repository.AttendanceRepository;
+import com.example.second_app.repository.LeaveRepository;
 import com.example.second_app.repository.StudentRepository;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Controller;
@@ -19,10 +20,12 @@ public class BunkController {
 
     private final StudentRepository repo;
     private final AttendanceRepository attendanceRepo;
+    private final LeaveRepository leaveRepo;
 
-    public BunkController(StudentRepository repo, AttendanceRepository attendanceRepo) {
+    public BunkController(StudentRepository repo, AttendanceRepository attendanceRepo, LeaveRepository leaveRepo) {
         this.repo = repo;
         this.attendanceRepo = attendanceRepo;
+        this.leaveRepo = leaveRepo;
     }
 
     private Map<String, Long> lastSeen = new ConcurrentHashMap<>();
@@ -136,6 +139,9 @@ public class BunkController {
                 liveStatus.put(name, "Waiting for Teacher Approval ⏳");
                 continue;
             }
+            if (liveStatus.get(name).contains("On Leave")) {
+                continue;
+            }
             Long last = lastSeen.get(name);
             if (last == null) {
                 if (!approved.contains(name)) liveStatus.put(name, "Not Joined ⚪");
@@ -169,6 +175,60 @@ public class BunkController {
         List<Attendance> list = attendanceRepo.findByNameIgnoreCaseOrderByDateDesc(name);
         long present = list.stream().filter(a -> a.getStatus().equals("present")).count();
         long absent = list.stream().filter(a -> a.getStatus().equals("absent")).count();
-        return Map.of("name", name, "present", present, "absent", absent, "records", list);
+        long leave = list.stream().filter(a -> a.getStatus().equals("leave")).count();
+        return Map.of("name", name, "present", present, "absent", absent, "leave", leave, "records", list);
+    }
+
+    // ---------- LEAVE REQUEST ----------
+    @GetMapping("/leave-request")
+    @ResponseBody
+    public String leaveRequest(@RequestParam String name, @RequestParam String pin,
+                               @RequestParam String date, @RequestParam String reason) {
+        for (Student s : repo.findAll()) {
+            if (s.getName().equalsIgnoreCase(name)) {
+                if (!s.getPin().equals(pin)) return "❌ Wrong PIN!";
+                LeaveRequest l = new LeaveRequest();
+                l.setName(s.getName());
+                l.setDate(LocalDate.parse(date));
+                l.setReason(reason);
+                l.setStatus("PENDING");
+                leaveRepo.save(l);
+                return "✅ Leave request teacher ku poayiduchu!";
+            }
+        }
+        return "❌ Name not in the list!";
+    }
+
+    @GetMapping("/leave-pending")
+    @ResponseBody
+    public List<LeaveRequest> leavePending() {
+        return leaveRepo.findByStatusOrderByDateAsc("PENDING");
+    }
+
+    @GetMapping("/leave-approve/{id}")
+    @ResponseBody
+    public String leaveApprove(@PathVariable Long id) {
+        LeaveRequest l = leaveRepo.findById(id).orElse(null);
+        if (l == null) return "Not found";
+        l.setStatus("APPROVED");
+        leaveRepo.save(l);
+        Attendance a = attendanceRepo.findByNameIgnoreCaseAndDate(l.getName(), l.getDate())
+                .orElse(new Attendance());
+        a.setName(l.getName());
+        a.setDate(l.getDate());
+        a.setStatus("leave");
+        attendanceRepo.save(a);
+        liveStatus.put(l.getName(), "On Leave 📝");
+        return l.getName() + " leave approved!";
+    }
+
+    @GetMapping("/leave-reject/{id}")
+    @ResponseBody
+    public String leaveReject(@PathVariable Long id) {
+        LeaveRequest l = leaveRepo.findById(id).orElse(null);
+        if (l == null) return "Not found";
+        l.setStatus("REJECTED");
+        leaveRepo.save(l);
+        return l.getName() + " leave rejected!";
     }
 }
