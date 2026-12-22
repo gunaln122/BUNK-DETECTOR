@@ -49,6 +49,11 @@ ul{padding:0}
 @keyframes rainFall{to{transform:translate(-70px,115vh) rotate(12deg)}}
 #lightning{position:fixed;inset:0;background:white;opacity:0;z-index:3;pointer-events:none}
 .cloud{position:fixed;top:-28px;font-size:95px;z-index:1;opacity:.9;pointer-events:none;filter:brightness(.35)}
+#tomWatch{position:fixed;left:-100px;bottom:5px;width:95px;z-index:9998;pointer-events:none;text-align:center;animation:tomWalk 14s linear infinite}
+#tomWatch img{width:95px;display:block;animation:tomBob .35s ease-in-out infinite alternate;filter:drop-shadow(0 5px 5px rgba(0,0,0,.6))}
+#tomWatch span{background:white;color:black;font-size:12px;font-weight:bold;padding:4px 8px;border-radius:12px;white-space:nowrap}
+@keyframes tomWalk{0%{left:-100px;transform:scaleX(1)}48%{left:calc(100vw - 105px);transform:scaleX(1)}50%{left:calc(100vw - 105px);transform:scaleX(-1)}98%{left:-100px;transform:scaleX(-1)}100%{left:-100px;transform:scaleX(1)}}
+@keyframes tomBob{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-9px) rotate(3deg)}}
 </style>
 </head>
 <body>
@@ -98,6 +103,7 @@ ul{padding:0}
 <button onclick="goHome()" style="background:#999;margin-top:10px">⬅ Back</button>
 </div>
 <div id="dashboard">
+<div id="tomWatch"><span>👀 Watching...</span><img src="https://upload.wikimedia.org/wikipedia/en/5/53/Tom_Cat.png" alt="Tom"></div>
 <div class="box"><h2>👨‍🏫 Teacher - Waiting Approval</h2><ul id="pending"></ul></div>
 <div class="box"><h2>📝 Leave Requests</h2><ul id="leaves"></ul></div>
 <div class="box">
@@ -115,10 +121,8 @@ function updateClock(){
     " | 🕐 "+now.toLocaleTimeString("en-IN");
 }
 updateClock();setInterval(updateClock,1000);
-
 for(let i=0;i<90;i++){
-  const r=document.createElement("div");
-  r.className="rain";
+  const r=document.createElement("div");r.className="rain";
   r.style.left=Math.random()*110+"vw";
   r.style.animationDuration=(0.45+Math.random()*0.55)+"s";
   r.style.animationDelay=(-Math.random())+"s";
@@ -126,10 +130,8 @@ for(let i=0;i<90;i++){
 }
 function thunder(){
   const l=document.getElementById("lightning");
-  l.style.opacity=.95;
-  setTimeout(()=>l.style.opacity=0,90);
-  setTimeout(()=>l.style.opacity=.75,180);
-  setTimeout(()=>l.style.opacity=0,300);
+  l.style.opacity=.95;setTimeout(()=>l.style.opacity=0,90);
+  setTimeout(()=>l.style.opacity=.75,180);setTimeout(()=>l.style.opacity=0,300);
   setTimeout(thunder,3500+Math.random()*5500);
 }
 setTimeout(thunder,1800);
@@ -138,22 +140,18 @@ let myName="",oldBunk=[],heartbeatTimer=null,locationTimer=null,isBunkByLocation
 let faceVerified=false,cameraStarted=false,modelReady=false;
 const CLASS_LAT=10.2592839,CLASS_LON=79.2058123,ALLOWED_DISTANCE=30;
 const MODEL_URL="https://justadudewhohacks.github.io/face-api.js/models";
-
 function flowerEffect(){
   const flowers=['🌸','🌼','🌺','🌷','💐','🌻'];
   for(let i=0;i<50;i++){
-    const f=document.createElement('div');
-    f.className='flower';
+    const f=document.createElement('div');f.className='flower';
     f.innerText=flowers[Math.floor(Math.random()*flowers.length)];
     f.style.left=Math.random()*100+'vw';
     f.style.animationDelay=(Math.random()*0.6)+'s';
-    document.body.appendChild(f);
-    setTimeout(()=>f.remove(),3400);
+    document.body.appendChild(f);setTimeout(()=>f.remove(),3400);
   }
 }
 function dangerEffect(){
-  const d=document.getElementById('danger');
-  d.style.display='flex';
+  const d=document.getElementById('danger');d.style.display='flex';
   setTimeout(()=>d.style.display='none',1300);
 }
 function sendLeave(){
@@ -162,8 +160,7 @@ function sendLeave(){
   let date=document.getElementById("leaveDate").value;
   let reason=document.getElementById("leaveReason").value.trim();
   if(!name||!pin||!date||!reason){alert("Name, PIN, Date, Reason ellame podu");return;}
-  fetch(`/leave-request?name=${encodeURIComponent(name)}&pin=${pin}&date=${date}&reason=${encodeURIComponent(reason)}`)
-    .then(r=>r.text()).then(alert);
+  fetch(`/leave-request?name=${encodeURIComponent(name)}&pin=${pin}&date=${date}&reason=${encodeURIComponent(reason)}`).then(r=>r.text()).then(alert);
 }
 function loadLeaves(){
   fetch("/leave-pending").then(r=>r.json()).then(list=>{
@@ -174,31 +171,23 @@ function loadLeaves(){
     ).join("")||"No leave requests";
   });
 }
-function leaveAction(id,type){
-  fetch(`/leave-${type}/${id}`).then(r=>r.text()).then(msg=>{alert(msg);loadLeaves();load();});
-}
-
+function leaveAction(id,type){fetch(`/leave-${type}/${id}`).then(r=>r.text()).then(msg=>{alert(msg);loadLeaves();load();});}
 async function startCamera(){
   if(cameraStarted)return;
   const result=document.getElementById("faceResult");
   try{
     result.innerText="📸 Camera open pannuren... Allow kodu";
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
-    const video=document.getElementById("video");
-    video.srcObject=stream;
-    await video.play();
-    cameraStarted=true;
-    result.innerText="✅ Camera vandhuduchu! Model loading... wait pannu";
+    const video=document.getElementById("video");video.srcObject=stream;await video.play();
+    cameraStarted=true;result.innerText="✅ Camera vandhuduchu! Model loading... wait pannu";
     await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
     await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
     await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
-    modelReady=true;
-    result.innerText="✅ Ready! Name type panni Face Register pannu";
+    modelReady=true;result.innerText="✅ Ready! Name type panni Face Register pannu";
   }catch(e){result.innerText="❌ "+e.name+": "+e.message;}
 }
 async function getFace(){
-  const video=document.getElementById("video");
-  const result=document.getElementById("faceResult");
+  const video=document.getElementById("video"),result=document.getElementById("faceResult");
   if(!cameraStarted||video.readyState<2){result.innerText="❌ Camera open aagala! Refresh panni Allow kodu";return null;}
   if(!modelReady){result.innerText="⏳ Model innum load aagudhu, konja neram wait pannu";return null;}
   try{
@@ -212,8 +201,7 @@ async function registerFace(){
   document.getElementById("faceResult").innerText="Face paakuren...";
   const face=await getFace();
   if(!face){if(modelReady&&cameraStarted)document.getElementById("faceResult").innerText="❌ Face theriyala, camera paaru, light la nillu";return;}
-  localStorage.setItem("face_"+name,JSON.stringify(Array.from(face)));
-  faceVerified=true;
+  localStorage.setItem("face_"+name,JSON.stringify(Array.from(face)));faceVerified=true;
   document.getElementById("faceResult").innerText="✅ Face register aayiduchu, ippo JOIN pannu";
 }
 async function verifyFace(){
@@ -229,7 +217,6 @@ async function verifyFace(){
   document.getElementById("faceResult").innerText=faceVerified?"✅ Verified! Ippo JOIN pannu":"❌ Match aagala! Vera aal!";
 }
 document.getElementById("name").addEventListener("input",()=>{faceVerified=false;});
-
 function getDistance(lat1,lon1,lat2,lon2){
   const R=6371000,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
   const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
@@ -244,13 +231,11 @@ function checkLocation(){
       isBunkByLocation=true;localStorage.setItem("bunked_"+myName,"yes");
       clearInterval(heartbeatTimer);clearInterval(locationTimer);
       document.getElementById("status").innerText="🚨 BUNK! "+Math.round(dist)+"m veliya irukka!";
-      document.getElementById("status").style.color="red";
-      dangerEffect();
+      document.getElementById("status").style.color="red";dangerEffect();
       alert("🚨 BUNK! Distance: "+Math.round(dist)+"m");
     }
   },()=>{document.getElementById("locStatus").innerText="⚠️ Location Allow pannu da!";});
 }
-
 function showOnly(id){["welcomeSection","studentSection","teacherSection"].forEach(x=>document.getElementById(x).style.display="none");document.getElementById(id).style.display="block";}
 function goStudent(){showOnly("studentSection");document.title="Student - Bunk Detector";startCamera();}
 function goTeacher(){showOnly("teacherSection");document.title="Teacher - Bunk Detector";}
@@ -258,7 +243,6 @@ function goHome(){showOnly("welcomeSection");document.title="BUNK DETECTOR";}
 if(location.pathname.includes("/teacher"))goTeacher();
 else if(location.pathname.includes("/student"))goStudent();
 else showOnly("welcomeSection");
-
 function join(){
   myName=document.getElementById("name").value.trim();
   let pin=document.getElementById("pin").value.trim();
@@ -311,13 +295,11 @@ function load(){
     document.getElementById("pending").innerHTML=list.map(n=>`<li>${n} <button class="approve" onclick="approve('${n}')">Approve ✅</button> <button class="reject" onclick="reject('${n}')">Reject ❌</button></li>`).join("")||"Nobody in waiting";
   });
   fetch("/live").then(r=>r.json()).then(data=>{
-    let search=document.getElementById("searchBox").value.trim().toLowerCase();
-    let h="";
+    let search=document.getElementById("searchBox").value.trim().toLowerCase(),h="";
     for(let name in data){
-      if(search && !name.toLowerCase().startsWith(search))continue;
+      if(search&&!name.toLowerCase().startsWith(search))continue;
       if(data[name].includes("BUNK")&&!oldBunk.includes(name)){
-        let s=document.getElementById("bunkSound");s.currentTime=0;s.play();
-        dangerEffect();
+        let s=document.getElementById("bunkSound");s.currentTime=0;s.play();dangerEffect();
         alert("🚨 "+name+" bunk adichitan! 🔴");s.pause();oldBunk.push(name);
       }
       if(data[name].includes("JOINED"))oldBunk=oldBunk.filter(n=>n!==name);
@@ -333,18 +315,4 @@ function load(){
 }
 function approve(n){fetch(`/approve/${n}`).then(load);}
 function reject(n){fetch(`/reject/${n}`).then(load);}
-function mark(n,t){
-  if(t==='present')flowerEffect(); else dangerEffect();
-  fetch(`/mark/${n}/${t}`).then(r=>r.text()).then(msg=>{setTimeout(()=>alert(msg),t==='present'?600:1400);load();});
-}
-async function showHistory(name){
-  let res=await fetch('/history/'+name);
-  let d=await res.json();
-  let txt=name+"\nPresent: "+d.present+"\nAbsent: "+d.absent+"\nLeave: "+(d.leave||0)+"\n\n";
-  if(d.records.length===0)txt+="Innum oru record um illa";
-  d.records.forEach(r=>{txt+=r.date+" : "+r.status+"\n";});
-  alert(txt);
-}
-</script>
-</body>
-</html>
+function mark(n,t)
