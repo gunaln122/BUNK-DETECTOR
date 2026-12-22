@@ -1,11 +1,15 @@
 package com.example.second_app.controller;
 
+import com.example.second_app.model.Attendance;
+import com.example.second_app.model.Student;
+import com.example.second_app.repository.AttendanceRepository;
+import com.example.second_app.repository.StudentRepository;
+import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import com.example.second_app.model.Student;
-import com.example.second_app.repository.StudentRepository;
-import jakarta.annotation.PostConstruct;
+
+import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -13,51 +17,54 @@ import java.util.concurrent.ConcurrentHashMap;
 public class BunkController {
 
     private final StudentRepository repo;
-    public BunkController(StudentRepository repo) { this.repo = repo; }
+    private final AttendanceRepository attendanceRepo;
+
+    public BunkController(StudentRepository repo, AttendanceRepository attendanceRepo) {
+        this.repo = repo;
+        this.attendanceRepo = attendanceRepo;
+    }
 
     private Map<String, Long> lastSeen = new ConcurrentHashMap<>();
     private Map<String, String> liveStatus = new ConcurrentHashMap<>();
     private Set<String> pending = ConcurrentHashMap.newKeySet();
     private Set<String> approved = ConcurrentHashMap.newKeySet();
 
-   @PostConstruct
-public void add10Students() {
-    if (repo.count() == 0) {
-        String[] names = {"Gunal","Gowtham","Hari","Karthi","Vijay","Arun","Priya","Divya","Suresh","Meena"};
-        for (int i = 0; i < names.length; i++) {
-            Student s = new Student();
-            s.setName(names[i]);
-            s.setRollNo("CSE-" + (100 + i));
-            s.setDept("CSE");
-            s.setTotalClasses(0);
-            s.setAttendedClasses(0);
-            s.setPercentage(100.0);
-            s.setStatus("Not Joined");
-            s.setCanBunk(0);
-            s.setPin("100" + (i+1));
-            repo.save(s);
+    @PostConstruct
+    public void add10Students() {
+        if (repo.count() == 0) {
+            String[] names = {"Gunal","Gowtham","Hari","Karthi","Vijay","Arun","Priya","Divya","Suresh","Meena"};
+            for (int i = 0; i < names.length; i++) {
+                Student s = new Student();
+                s.setName(names[i]);
+                s.setRollNo("CSE-" + (100 + i));
+                s.setDept("CSE");
+                s.setTotalClasses(0);
+                s.setAttendedClasses(0);
+                s.setPercentage(100.0);
+                s.setStatus("Not Joined");
+                s.setCanBunk(0);
+                s.setPin("100" + (i + 1));
+                repo.save(s);
+            }
+        }
+        for (Student s : repo.findAll()) {
+            if (!liveStatus.containsKey(s.getName())) {
+                liveStatus.put(s.getName(), "Not Joined ⚪");
+            }
         }
     }
-    for (Student s : repo.findAll()) {
-        if (!liveStatus.containsKey(s.getName())) {
-            liveStatus.put(s.getName(), "Not Joined ⚪");
-        }
-    }
-}
 
     @GetMapping("/")
     public String home() {
         return "redirect:/student";
     }
 
-    // STUDENT LINK - Aana File index thaan!
     @GetMapping("/student")
     public String studentPage(Model model) {
         model.addAttribute("students", repo.findAll());
         return "index";
     }
 
-    // TEACHER LINK - Aana File index thaan!
     @GetMapping("/teacher")
     public String teacherPage(Model model) {
         model.addAttribute("students", repo.findAll());
@@ -87,7 +94,9 @@ public void add10Students() {
 
     @GetMapping("/pending")
     @ResponseBody
-    public Set<String> getPending() { return pending; }
+    public Set<String> getPending() {
+        return pending;
+    }
 
     @GetMapping("/approve/{name}")
     @ResponseBody
@@ -141,17 +150,24 @@ public void add10Students() {
     @GetMapping("/mark/{name}/{type}")
     @ResponseBody
     public String markAttendance(@PathVariable String name, @PathVariable String type) {
-        for (Student s : repo.findAll()) {
-            if (s.getName().equalsIgnoreCase(name)) {
-                s.setTotalClasses(s.getTotalClasses() + 1);
-                if (type.equals("present")) s.setAttendedClasses(s.getAttendedClasses() + 1);
-                double p = (double) s.getAttendedClasses() * 100 / s.getTotalClasses();
-                s.setPercentage(Math.round(p * 100.0) / 100.0);
-                s.setStatus(p >= 75 ? "Safe" : "Risk");
-                repo.save(s);
-                return name + " ku " + type + " potachu! %: " + p;
-            }
+        if (type.equals("present") && !approved.contains(name)) {
+            return name + " join pannala, Present poda mudiyadhu!";
         }
-        return "Student Not Found";
+        Attendance a = attendanceRepo.findByNameIgnoreCaseAndDate(name, LocalDate.now())
+                .orElse(new Attendance());
+        a.setName(name);
+        a.setDate(LocalDate.now());
+        a.setStatus(type);
+        attendanceRepo.save(a);
+        return name + " ku " + type + " save aayiduchu! " + LocalDate.now();
+    }
+
+    @GetMapping("/history/{name}")
+    @ResponseBody
+    public Map<String, Object> history(@PathVariable String name) {
+        List<Attendance> list = attendanceRepo.findByNameIgnoreCaseOrderByDateDesc(name);
+        long present = list.stream().filter(a -> a.getStatus().equals("present")).count();
+        long absent = list.stream().filter(a -> a.getStatus().equals("absent")).count();
+        return Map.of("name", name, "present", present, "absent", absent, "records", list);
     }
 }
