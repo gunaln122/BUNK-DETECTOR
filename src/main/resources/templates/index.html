@@ -12,13 +12,12 @@ button{padding:10px 16px;margin:4px;border:none;border-radius:8px;cursor:pointer
 .join{background:#22c55e;width:95%;font-size:18px}
 .loginBtn{background:#3b82f6;width:95%;font-size:18px}
 .welcomeBtn{width:95%;padding:16px;font-size:20px;margin:10px}
-.studentBtn{background:#22c55e}
-.teacherBtn{background:#3b82f6}
+.studentBtn{background:#22c55e}.teacherBtn{background:#3b82f6}
 .approve{background:#22c55e}.reject{background:#ef4444}.present{background:#3b82f6}.absent{background:#f97316}
 li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 #status{margin-top:10px;font-weight:bold;font-size:18px}
 #dashboard{display:none}
-#video{width:90%;max-width:320px;border-radius:12px;background:#000;margin:10px}
+#video{width:90%;max-width:320px;border-radius:12px;background:#000;margin:10px;object-fit:cover}
 .faceBtn{background:#a855f7;width:45%}
 #faceResult{font-weight:bold;margin:8px}
 .welcome3D{font-size:52px;font-weight:900;margin:5px;animation:bounce3D 2s ease-in-out infinite;background:linear-gradient(45deg,#22c55e,#3b82f6,#a855f7,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
@@ -26,30 +25,26 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 .floatBox{animation:floatBox 3s ease-in-out infinite}
 @keyframes floatBox{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 .emojiBounce{font-size:70px;display:inline-block;animation:emojiJump 1.2s ease-in-out infinite}
-@keyframes emojiJump{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-18px) rotate(8deg)}}
+@keyframes emojiJump{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px) rotate(8deg)}}
 </style>
 </head>
 <body>
 <h1>🎓 Bunk Detector</h1>
 <audio id="bunkSound" src="https://www.soundjay.com/misc/sounds/police-siren-1.mp3" preload="auto" loop></audio>
 
-<div id="welcomeSection">
-<div class="box floatBox">
-<span class="emojiBounce">🎓</span>
-<h2 class="welcome3D">WELCOME!</h2>
+<div id="welcomeSection"><div class="box floatBox">
+<span class="emojiBounce">🎓</span><h2 class="welcome3D">WELCOME!</h2>
 <p style="font-size:18px;font-weight:bold;color:#555;margin:0">BUNK DETECTOR</p>
 <p style="font-size:14px;color:#888">Kalanivasal School | 30m Geo-Fencing Active 📍</p>
 <button class="welcomeBtn studentBtn" onclick="goStudent()">🎓 I'M STUDENT</button>
 <button class="welcomeBtn teacherBtn" onclick="goTeacher()">👨‍🏫 I'M TEACHER</button>
-</div>
-</div>
+</div></div>
 
-<div id="studentSection" style="display:none">
-<div class="box">
+<div id="studentSection" style="display:none"><div class="box">
 <h2>🎓 Student Join</h2>
 <input id="name" placeholder="ENTER your Name">
 <input id="pin" placeholder="PIN">
-<video id="video" autoplay muted playsinline></video>
+<video id="video" autoplay muted playsinline poster="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"></video>
 <div>
 <button class="faceBtn" onclick="registerFace()">📸 Face Register</button>
 <button class="faceBtn" onclick="verifyFace()">✅ Face Verify</button>
@@ -59,8 +54,7 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 <div id="status">NOT joined YET ⚪</div>
 <div id="locStatus" style="font-size:14px;color:#666;margin-top:5px"></div>
 <button onclick="goHome()" style="background:#999;margin-top:10px">⬅ Back</button>
-</div>
-</div>
+</div></div>
 
 <div id="teacherSection" style="display:none">
 <div class="box" id="loginBox">
@@ -73,41 +67,51 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 <div id="dashboard">
 <div class="box"><h2>👨‍🏫 Teacher - Waiting Approval</h2><ul id="pending"></ul></div>
 <div class="box"><h2>🟢 Live Status</h2><ul id="live"></ul></div>
-</div>
-</div>
+</div></div>
 
 <script>
-let myName="", oldBunk=[], heartbeatTimer=null, locationTimer=null, isBunkByLocation=false;
-let faceVerified=false, cameraStarted=false;
-const CLASS_LAT=10.2592839, CLASS_LON=79.2058123, ALLOWED_DISTANCE=30;
+let myName="",oldBunk=[],heartbeatTimer=null,locationTimer=null,isBunkByLocation=false;
+let faceVerified=false,cameraStarted=false,modelReady=false;
+const CLASS_LAT=10.2592839,CLASS_LON=79.2058123,ALLOWED_DISTANCE=30;
 const MODEL_URL="https://justadudewhohacks.github.io/face-api.js/models";
 
-// --- FACE VERIFICATION ---
+// --- FACE VERIFICATION (CAMERA FIRST) ---
 async function startCamera(){
-  if(cameraStarted) return;
+  if(cameraStarted)return;
+  const result=document.getElementById("faceResult");
   try{
-    document.getElementById("faceResult").innerText="Face model loading...";
+    result.innerText="📸 Camera open pannuren... Allow kodu";
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
+    const video=document.getElementById("video");
+    video.srcObject=stream;
+    await video.play();
+    cameraStarted=true;
+    result.innerText="✅ Camera vandhuduchu! Model loading... wait pannu";
     await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
     await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
     await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
-    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});
-    document.getElementById("video").srcObject=stream;
-    cameraStarted=true;
-    document.getElementById("faceResult").innerText="📸 Name type panni Face Register / Verify pannu";
+    modelReady=true;
+    result.innerText="✅ Ready! Name type panni Face Register pannu";
   }catch(e){
-    document.getElementById("faceResult").innerText="❌ Camera Allow pannu da!";
+    result.innerText="❌ "+e.name+": "+e.message;
   }
 }
 async function getFace(){
-  const res=await faceapi.detectSingleFace(document.getElementById("video"),new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
-  return res ? res.descriptor : null;
+  const video=document.getElementById("video");
+  const result=document.getElementById("faceResult");
+  if(!cameraStarted||video.readyState<2){result.innerText="❌ Camera open aagala! Refresh panni Allow kodu";return null;}
+  if(!modelReady){result.innerText="⏳ Model innum load aagudhu, konja neram wait pannu";return null;}
+  try{
+    const res=await faceapi.detectSingleFace(video,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+    return res?res.descriptor:null;
+  }catch(e){result.innerText="❌ "+e.name+": "+e.message;return null;}
 }
 async function registerFace(){
   let name=document.getElementById("name").value.trim();
   if(!name){alert("First Name type pannu");return;}
   document.getElementById("faceResult").innerText="Face paakuren...";
   const face=await getFace();
-  if(!face){document.getElementById("faceResult").innerText="❌ Face theriyala, camera paaru";return;}
+  if(!face){if(modelReady&&cameraStarted)document.getElementById("faceResult").innerText="❌ Face theriyala, camera paaru, light la nillu";return;}
   localStorage.setItem("face_"+name,JSON.stringify(Array.from(face)));
   faceVerified=true;
   document.getElementById("faceResult").innerText="✅ Face register aayiduchu, ippo JOIN pannu";
@@ -119,7 +123,7 @@ async function verifyFace(){
   if(!saved){alert("First Face Register pannu");return;}
   document.getElementById("faceResult").innerText="Verify pannuren...";
   const current=await getFace();
-  if(!current){document.getElementById("faceResult").innerText="❌ Face theriyala, camera paaru";return;}
+  if(!current){if(modelReady&&cameraStarted)document.getElementById("faceResult").innerText="❌ Face theriyala, camera paaru";return;}
   const distance=faceapi.euclideanDistance(new Float32Array(JSON.parse(saved)),current);
   faceVerified=distance<0.6;
   document.getElementById("faceResult").innerText=faceVerified?"✅ Verified! Ippo JOIN pannu":"❌ Match aagala! Vera aal!";
@@ -138,8 +142,7 @@ function checkLocation(){
     const dist=getDistance(CLASS_LAT,CLASS_LON,pos.coords.latitude,pos.coords.longitude);
     document.getElementById("locStatus").innerText="📍 Distance from Class: "+Math.round(dist)+"m";
     if(dist>ALLOWED_DISTANCE){
-      isBunkByLocation=true;
-      localStorage.setItem("bunked_"+myName,"yes");
+      isBunkByLocation=true;localStorage.setItem("bunked_"+myName,"yes");
       clearInterval(heartbeatTimer);clearInterval(locationTimer);
       document.getElementById("status").innerText="🚨 BUNK! "+Math.round(dist)+"m veliya irukka!";
       document.getElementById("status").style.color="red";
@@ -149,10 +152,7 @@ function checkLocation(){
 }
 
 // --- NAVIGATION ---
-function showOnly(id){
-  ["welcomeSection","studentSection","teacherSection"].forEach(x=>document.getElementById(x).style.display="none");
-  document.getElementById(id).style.display="block";
-}
+function showOnly(id){["welcomeSection","studentSection","teacherSection"].forEach(x=>document.getElementById(x).style.display="none");document.getElementById(id).style.display="block";}
 function goStudent(){showOnly("studentSection");document.title="Student - Bunk Detector";startCamera();}
 function goTeacher(){showOnly("teacherSection");document.title="Teacher - Bunk Detector";}
 function goHome(){showOnly("welcomeSection");document.title="BUNK DETECTOR";}
@@ -186,8 +186,7 @@ function doJoin(myName,pin){
     else if(d==="NOT_FOUND")document.getElementById("status").innerText="❌ Name not in the list!";
     else{
       document.getElementById("status").innerText="⏳ Waiting for teacher Approval...";
-      checkLocation();
-      locationTimer=setInterval(checkLocation,10000);
+      checkLocation();locationTimer=setInterval(checkLocation,10000);
       heartbeatTimer=setInterval(()=>{
         if(isBunkByLocation)return;
         fetch(`/heartbeat?name=${myName}`);
