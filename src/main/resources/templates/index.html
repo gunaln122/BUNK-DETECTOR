@@ -5,9 +5,11 @@
 <title>BUNK DETECTOR</title>
 <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
 <style>
-body{font-family:Arial;padding:20px;background:#f0f8ff;text-align:center}
-.box{background:white;padding:20px;border-radius:15px;max-width:600px;margin:15px auto;box-shadow:0 0 10px #ccc}
-input{width:90%;padding:12px;margin:8px;border-radius:8px;border:1px solid #ccc;font-size:16px}
+body{font-family:Arial;padding:20px;text-align:center;color:#111;background:linear-gradient(180deg,#020617,#0f172a 55%,#1e293b);min-height:100vh;overflow-x:hidden}
+h1{color:white;text-shadow:0 0 18px #38bdf8}
+#clock{color:#fde68a;font-size:19px;font-weight:bold;margin:-8px 0 14px;text-shadow:0 0 12px orange}
+.box{background:rgba(255,255,255,.94);padding:20px;border-radius:15px;max-width:600px;margin:15px auto;box-shadow:0 0 22px rgba(56,189,248,.45);position:relative;z-index:2}
+input{width:90%;padding:12px;margin:8px;border-radius:8px;border:1px solid #ccc;font-size:16px;box-sizing:border-box}
 button{padding:10px 16px;margin:4px;border:none;border-radius:8px;cursor:pointer;color:white;font-weight:bold;font-size:15px}
 .join{background:#22c55e;width:95%;font-size:18px}
 .loginBtn{background:#3b82f6;width:95%;font-size:18px}
@@ -15,6 +17,7 @@ button{padding:10px 16px;margin:4px;border:none;border-radius:8px;cursor:pointer
 .studentBtn{background:#22c55e}.teacherBtn{background:#3b82f6}
 .approve{background:#22c55e}.reject{background:#ef4444}.present{background:#3b82f6}.history{background:#a855f7}
 li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
+ul{padding:0}
 #status{margin-top:10px;font-weight:bold;font-size:18px}
 #dashboard{display:none}
 #video{width:90%;max-width:320px;border-radius:12px;background:#000;margin:10px;object-fit:cover}
@@ -42,10 +45,18 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 .siren::before{content:"";position:absolute;left:6px;top:4px;width:7px;height:15px;border-radius:6px;background:rgba(255,255,255,.85)}
 .siren::after{content:"";position:absolute;left:-4px;right:-4px;bottom:-7px;height:7px;border-radius:3px;background:#1f2937}
 @keyframes sirenBlink{0%,49%{background:#ef4444;box-shadow:0 0 18px 8px rgba(239,68,68,.9),-18px 0 18px rgba(239,68,68,.7);transform:scale(1.08)}50%,100%{background:#2563eb;box-shadow:0 0 18px 8px rgba(37,99,235,.9),18px 0 18px rgba(37,99,235,.7);transform:scale(1)}}
+.rain{position:fixed;top:-60px;width:2px;height:55px;z-index:1;pointer-events:none;background:linear-gradient(transparent,#bae6fd);opacity:.75;transform:rotate(12deg);animation:rainFall linear infinite}
+@keyframes rainFall{to{transform:translate(-70px,115vh) rotate(12deg)}}
+#lightning{position:fixed;inset:0;background:white;opacity:0;z-index:3;pointer-events:none}
+.cloud{position:fixed;top:-28px;font-size:95px;z-index:1;opacity:.9;pointer-events:none;filter:brightness(.35)}
 </style>
 </head>
 <body>
+<div id="lightning"></div>
+<div class="cloud" style="left:-15px">☁️</div>
+<div class="cloud" style="right:-15px">☁️</div>
 <h1>🎓 Bunk Detector</h1>
+<div id="clock"></div>
 <div id="danger">⚠️ DANGER ⚠️<br>ABSENT!</div>
 <audio id="bunkSound" src="https://www.soundjay.com/misc/sounds/police-siren-1.mp3" preload="auto" loop></audio>
 
@@ -89,10 +100,40 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 <div id="dashboard">
 <div class="box"><h2>👨‍🏫 Teacher - Waiting Approval</h2><ul id="pending"></ul></div>
 <div class="box"><h2>📝 Leave Requests</h2><ul id="leaves"></ul></div>
-<div class="box"><h2><span class="siren"></span> Live Status <span class="siren"></span></h2><ul id="live"></ul></div>
+<div class="box">
+<h2><span class="siren"></span> Live Status <span class="siren"></span></h2>
+<input id="searchBox" placeholder="🔍 Search name... A type pannu" oninput="load()">
+<ul id="live"></ul>
+</div>
 </div></div>
 
 <script>
+function updateClock(){
+  const now=new Date();
+  document.getElementById("clock").innerText=
+    "📅 "+now.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+
+    " | 🕐 "+now.toLocaleTimeString("en-IN");
+}
+updateClock();setInterval(updateClock,1000);
+
+for(let i=0;i<90;i++){
+  const r=document.createElement("div");
+  r.className="rain";
+  r.style.left=Math.random()*110+"vw";
+  r.style.animationDuration=(0.45+Math.random()*0.55)+"s";
+  r.style.animationDelay=(-Math.random())+"s";
+  document.body.appendChild(r);
+}
+function thunder(){
+  const l=document.getElementById("lightning");
+  l.style.opacity=.95;
+  setTimeout(()=>l.style.opacity=0,90);
+  setTimeout(()=>l.style.opacity=.75,180);
+  setTimeout(()=>l.style.opacity=0,300);
+  setTimeout(thunder,3500+Math.random()*5500);
+}
+setTimeout(thunder,1800);
+
 let myName="",oldBunk=[],heartbeatTimer=null,locationTimer=null,isBunkByLocation=false;
 let faceVerified=false,cameraStarted=false,modelReady=false;
 const CLASS_LAT=10.2592839,CLASS_LON=79.2058123,ALLOWED_DISTANCE=30;
@@ -270,8 +311,10 @@ function load(){
     document.getElementById("pending").innerHTML=list.map(n=>`<li>${n} <button class="approve" onclick="approve('${n}')">Approve ✅</button> <button class="reject" onclick="reject('${n}')">Reject ❌</button></li>`).join("")||"Nobody in waiting";
   });
   fetch("/live").then(r=>r.json()).then(data=>{
+    let search=document.getElementById("searchBox").value.trim().toLowerCase();
     let h="";
     for(let name in data){
+      if(search && !name.toLowerCase().startsWith(search))continue;
       if(data[name].includes("BUNK")&&!oldBunk.includes(name)){
         let s=document.getElementById("bunkSound");s.currentTime=0;s.play();
         dangerEffect();
@@ -285,7 +328,7 @@ function load(){
         h+=`<li><b>${name}</b> : ${data[name]} ${absentBtn} <button class="history" onclick="showHistory('${name}')">History</button></li>`;
       }
     }
-    document.getElementById("live").innerHTML=h;
+    document.getElementById("live").innerHTML=h||"🔍 Andha letter la name illa";
   });
 }
 function approve(n){fetch(`/approve/${n}`).then(load);}
