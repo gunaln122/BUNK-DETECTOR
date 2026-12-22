@@ -58,6 +58,11 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 <button class="join" onclick="join()">JOIN CLASS</button>
 <div id="status">NOT joined YET ⚪</div>
 <div id="locStatus" style="font-size:14px;color:#666;margin-top:5px"></div>
+<hr>
+<h3>📝 Leave Request</h3>
+<input type="date" id="leaveDate">
+<input id="leaveReason" placeholder="Leave Reason (Fever, Function...)">
+<button class="join" style="background:#f97316" onclick="sendLeave()">SEND LEAVE REQUEST</button>
 <button onclick="goHome()" style="background:#999;margin-top:10px">⬅ Back</button>
 </div></div>
 
@@ -71,6 +76,7 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 </div>
 <div id="dashboard">
 <div class="box"><h2>👨‍🏫 Teacher - Waiting Approval</h2><ul id="pending"></ul></div>
+<div class="box"><h2>📝 Leave Requests</h2><ul id="leaves"></ul></div>
 <div class="box"><h2>🟢 Live Status</h2><ul id="live"></ul></div>
 </div></div>
 
@@ -96,6 +102,27 @@ function dangerEffect(){
   const d=document.getElementById('danger');
   d.style.display='flex';
   setTimeout(()=>d.style.display='none',1300);
+}
+function sendLeave(){
+  let name=document.getElementById("name").value.trim();
+  let pin=document.getElementById("pin").value.trim();
+  let date=document.getElementById("leaveDate").value;
+  let reason=document.getElementById("leaveReason").value.trim();
+  if(!name||!pin||!date||!reason){alert("Name, PIN, Date, Reason ellame podu");return;}
+  fetch(`/leave-request?name=${encodeURIComponent(name)}&pin=${pin}&date=${date}&reason=${encodeURIComponent(reason)}`)
+    .then(r=>r.text()).then(alert);
+}
+function loadLeaves(){
+  fetch("/leave-pending").then(r=>r.json()).then(list=>{
+    document.getElementById("leaves").innerHTML=list.map(l=>
+      `<li><b>${l.name}</b> - ${l.date}<br>Reason: ${l.reason}<br>
+       <button class="approve" onclick="leaveAction(${l.id},'approve')">Approve ✅</button>
+       <button class="reject" onclick="leaveAction(${l.id},'reject')">Reject ❌</button></li>`
+    ).join("")||"No leave requests";
+  });
+}
+function leaveAction(id,type){
+  fetch(`/leave-${type}/${id}`).then(r=>r.text()).then(msg=>{alert(msg);loadLeaves();load();});
 }
 
 async function startCamera(){
@@ -226,6 +253,7 @@ function login(){
   });
 }
 function load(){
+  loadLeaves();
   fetch("/pending").then(r=>r.json()).then(list=>{
     document.getElementById("pending").innerHTML=list.map(n=>`<li>${n} <button class="approve" onclick="approve('${n}')">Approve ✅</button> <button class="reject" onclick="reject('${n}')">Reject ❌</button></li>`).join("")||"Nobody in waiting";
   });
@@ -256,7 +284,7 @@ function mark(n,t){
 async function showHistory(name){
   let res=await fetch('/history/'+name);
   let d=await res.json();
-  let txt=name+"\nPresent: "+d.present+"\nAbsent: "+d.absent+"\n\n";
+  let txt=name+"\nPresent: "+d.present+"\nAbsent: "+d.absent+"\nLeave: "+(d.leave||0)+"\n\n";
   if(d.records.length===0)txt+="Innum oru record um illa";
   d.records.forEach(r=>{txt+=r.date+" : "+r.status+"\n";});
   alert(txt);
