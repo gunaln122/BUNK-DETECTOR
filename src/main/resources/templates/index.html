@@ -30,13 +30,18 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 @keyframes fall{to{transform:translateY(110vh) rotate(360deg);opacity:0}}
 #danger{position:fixed;inset:0;background:rgba(255,0,0,.88);color:white;display:none;align-items:center;justify-content:center;font-size:44px;font-weight:bold;z-index:9999;text-align:center;animation:shake .15s infinite}
 @keyframes shake{0%{transform:translate(2px,0)}50%{transform:translate(-2px,2px)}100%{transform:translate(0,-2px)}}
-.absent{position:relative;background:transparent;color:#dc2626;width:110px;height:72px;font-size:15px;overflow:visible;text-shadow:0 0 6px white,0 0 6px white;vertical-align:middle}
-.absent::before{content:"🦅";position:absolute;inset:0;font-size:58px;line-height:62px;z-index:-1;animation:flap .6s ease-in-out infinite alternate}
-@keyframes flap{from{transform:scaleX(1) rotate(-3deg)}to{transform:scaleX(1.15) rotate(3deg)}}
-.ball{position:absolute;bottom:-4px;width:16px;height:16px;border-radius:50%;border:2px solid #333;box-sizing:border-box}
-.ballGreen{background:radial-gradient(circle at 35% 35%,#bbf7d0,#22c55e 60%);animation:rollBall 1.6s linear infinite}
-.ballWhite{background:radial-gradient(circle at 35% 35%,#ffffff,#d1d5db 70%);animation:rollBall 1.6s linear infinite;animation-delay:.8s}
-@keyframes rollBall{0%{left:0;transform:rotate(0deg)}50%{left:82px;transform:rotate(360deg)}100%{left:0;transform:rotate(0deg)}}
+.absent{position:relative;width:190px;height:96px;background:transparent;padding:0;vertical-align:middle;animation:flap .8s ease-in-out infinite alternate}
+.absent svg{position:absolute;inset:0;width:100%;height:100%}
+.absentText{position:absolute;left:0;right:0;top:40px;color:white;font-size:13px;font-weight:900;letter-spacing:1px;text-shadow:0 1px 3px black}
+@keyframes flap{from{transform:scaleX(1) translateY(0)}to{transform:scaleX(1.04) translateY(-3px)}}
+.ball{position:absolute;bottom:8px;width:14px;height:14px;border-radius:50%;border:2px solid #333;box-sizing:border-box;z-index:2}
+.ballGreen{background:#22c55e;animation:rollBall 1.6s linear infinite}
+.ballWhite{background:white;animation:rollBall 1.6s linear infinite;animation-delay:.8s}
+@keyframes rollBall{0%{left:62px;transform:rotate(0deg)}50%{left:114px;transform:rotate(360deg)}100%{left:62px;transform:rotate(0deg)}}
+.siren{display:inline-block;position:relative;width:34px;height:26px;margin:0 8px;vertical-align:middle;border-radius:18px 18px 4px 4px;animation:sirenBlink .45s steps(1) infinite}
+.siren::before{content:"";position:absolute;left:6px;top:4px;width:7px;height:15px;border-radius:6px;background:rgba(255,255,255,.85)}
+.siren::after{content:"";position:absolute;left:-4px;right:-4px;bottom:-7px;height:7px;border-radius:3px;background:#1f2937}
+@keyframes sirenBlink{0%,49%{background:#ef4444;box-shadow:0 0 18px 8px rgba(239,68,68,.9),-18px 0 18px rgba(239,68,68,.7);transform:scale(1.08)}50%,100%{background:#2563eb;box-shadow:0 0 18px 8px rgba(37,99,235,.9),18px 0 18px rgba(37,99,235,.7);transform:scale(1)}}
 </style>
 </head>
 <body>
@@ -84,7 +89,7 @@ li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 <div id="dashboard">
 <div class="box"><h2>👨‍🏫 Teacher - Waiting Approval</h2><ul id="pending"></ul></div>
 <div class="box"><h2>📝 Leave Requests</h2><ul id="leaves"></ul></div>
-<div class="box"><h2>🟢 Live Status</h2><ul id="live"></ul></div>
+<div class="box"><h2><span class="siren"></span> Live Status <span class="siren"></span></h2><ul id="live"></ul></div>
 </div></div>
 
 <script>
@@ -273,7 +278,7 @@ function load(){
         alert("🚨 "+name+" bunk adichitan! 🔴");s.pause();oldBunk.push(name);
       }
       if(data[name].includes("JOINED"))oldBunk=oldBunk.filter(n=>n!==name);
-      let absentBtn=`<button class="absent" onclick="mark('${name}','absent')">ABSENT<span class="ball ballGreen"></span><span class="ball ballWhite"></span></button>`;
+      let absentBtn=`<button class="absent" onclick="mark('${name}','absent')"><svg viewBox="0 0 200 100"><path fill="#7c2d12" stroke="#431407" stroke-width="2" d="M100 22 C104 14 114 14 116 20 L123 24 L114 29 C130 20 150 8 172 4 L162 16 L182 10 L168 22 L190 20 L172 32 L192 34 L168 44 C150 52 132 54 120 52 L128 72 L116 66 L112 82 L104 70 L100 84 L96 70 L88 82 L84 66 L72 72 L80 52 C68 54 50 52 32 44 L8 34 L28 32 L10 20 L32 22 L18 10 L38 16 L28 4 C50 8 70 20 86 29 L84 20 C88 14 96 14 100 22 Z"/></svg><span class="absentText">ABSENT</span><span class="ball ballGreen"></span><span class="ball ballWhite"></span></button>`;
       if(data[name].includes("JOINED")){
         h+=`<li><b>${name}</b> : ${data[name]} <button class="present" onclick="mark('${name}','present')">Present</button> ${absentBtn} <button class="history" onclick="showHistory('${name}')">History</button></li>`;
       }else{
