@@ -13,7 +13,7 @@ button{padding:10px 16px;margin:4px;border:none;border-radius:8px;cursor:pointer
 .loginBtn{background:#3b82f6;width:95%;font-size:18px}
 .welcomeBtn{width:95%;padding:16px;font-size:20px;margin:10px}
 .studentBtn{background:#22c55e}.teacherBtn{background:#3b82f6}
-.approve{background:#22c55e}.reject{background:#ef4444}.present{background:#3b82f6}.absent{background:#f97316}
+.approve{background:#22c55e}.reject{background:#ef4444}.present{background:#3b82f6}.absent{background:#f97316}.history{background:#a855f7}
 li{padding:8px;border-bottom:1px solid #eee;list-style:none;text-align:left}
 #status{margin-top:10px;font-weight:bold;font-size:18px}
 #dashboard{display:none}
@@ -218,7 +218,11 @@ function load(){
         alert("🚨 "+name+" bunk adichitan! 🔴");s.pause();oldBunk.push(name);
       }
       if(data[name].includes("JOINED"))oldBunk=oldBunk.filter(n=>n!==name);
-      h+=`<li><b>${name}</b> : ${data[name]} <button class="present" onclick="mark('${name}','present')">Present</button> <button class="absent" onclick="mark('${name}','absent')">Absent</button></li>`;
+      if(data[name].includes("JOINED")){
+        h+=`<li><b>${name}</b> : ${data[name]} <button class="present" onclick="mark('${name}','present')">Present</button> <button class="absent" onclick="mark('${name}','absent')">Absent</button> <button class="history" onclick="showHistory('${name}')">History</button></li>`;
+      }else{
+        h+=`<li><b>${name}</b> : ${data[name]} <button class="absent" onclick="mark('${name}','absent')">Absent</button> <button class="history" onclick="showHistory('${name}')">History</button></li>`;
+      }
     }
     document.getElementById("live").innerHTML=h;
   });
@@ -226,6 +230,14 @@ function load(){
 function approve(n){fetch(`/approve/${n}`).then(load);}
 function reject(n){fetch(`/reject/${n}`).then(load);}
 function mark(n,t){fetch(`/mark/${n}/${t}`).then(r=>r.text()).then(alert);}
+async function showHistory(name){
+  let res=await fetch('/history/'+name);
+  let d=await res.json();
+  let txt=name+"\nPresent: "+d.present+"\nAbsent: "+d.absent+"\n\n";
+  if(d.records.length===0)txt+="Innum oru record um illa";
+  d.records.forEach(r=>{txt+=r.date+" : "+r.status+"\n";});
+  alert(txt);
+}
 </script>
 </body>
 </html>
