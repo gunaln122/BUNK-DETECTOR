@@ -1,5 +1,6 @@
 package com.example.second_app.controller;
-
+import com.example.second_app.model.LeaveRequest;
+import com.example.second_app.repository.LeaveRepository;
 import com.example.second_app.model.Attendance;
 import com.example.second_app.model.Student;
 import com.example.second_app.repository.AttendanceRepository;
