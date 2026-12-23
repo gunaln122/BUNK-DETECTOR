@@ -10,7 +10,8 @@ button{padding:10px 15px;margin:4px;border:0;border-radius:8px;color:#fff;font-w
 .welcomeBtn{width:95%;padding:16px;font-size:20px}.studentBtn,.approve{background:#22c55e}.teacherBtn,.present{background:#3b82f6}
 .reject{background:#ef4444}.history,.faceBtn{background:#a855f7}.faceBtn{width:45%}
 li{list-style:none;text-align:left;padding:8px;border-bottom:1px solid #eee}ul{padding:0}
-#dashboard{display:none}#video{width:90%;max-width:320px;background:#000;border-radius:12px}
+#dashboard{display:none}
+#video{width:240px;height:240px;object-fit:cover;background:#000;border-radius:50%;border:5px solid #a855f7;box-shadow:0 0 25px #a855f7;margin:10px auto;display:block;transform:scaleX(-1)}
 .welcome3D{font-size:50px;background:linear-gradient(45deg,#22c55e,#3b82f6,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:b 2s infinite}
 @keyframes b{50%{transform:translateY(-14px)}}
 .flower{position:fixed;top:-40px;font-size:32px;z-index:99;animation:fall 2.5s forwards}
@@ -33,28 +34,24 @@ li{list-style:none;text-align:left;padding:8px;border-bottom:1px solid #eee}ul{p
 #tom{position:fixed;left:-100px;bottom:5px;width:95px;z-index:98;animation:tom 14s linear infinite;pointer-events:none}
 #tom img{width:95px;animation:b .35s infinite alternate}
 @keyframes tom{0%{left:-100px}48%{left:calc(100vw - 105px);transform:scaleX(1)}50%{left:calc(100vw - 105px);transform:scaleX(-1)}100%{left:-100px;transform:scaleX(-1)}}
-#intro{position:fixed;inset:0;z-index:1000;background:radial-gradient(circle,#fff7cc,#7dd3fc 45%,#020617 80%);display:flex;overflow:hidden;animation:introOut .7s 3.6s forwards}
-.door{width:50%;height:100%;background:repeating-linear-gradient(90deg,#451a03 0 35px,#78350f 35px 70px);border:6px solid #290f02;box-sizing:border-box;position:relative;z-index:2}
-#doorL{clip-path:polygon(0 0,100% 0,88% 18%,100% 35%,86% 52%,100% 70%,88% 86%,100% 100%,0 100%);animation:breakL 1s .9s forwards}
-#doorR{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,12% 86%,0 70%,14% 52%,0 35%,12% 18%);animation:breakR 1s .9s forwards}
-@keyframes breakL{20%{transform:translateX(-8px) rotate(-2deg)}100%{transform:translate(-110%,45%) rotate(-38deg);opacity:0}}
-@keyframes breakR{20%{transform:translateX(8px) rotate(2deg)}100%{transform:translate(110%,45%) rotate(38deg);opacity:0}}
-#stone{position:absolute;left:-80px;top:42%;font-size:64px;z-index:5;animation:stoneHit .85s ease-in forwards}
-@keyframes stoneHit{0%{left:-80px;transform:rotate(0) scale(.7)}80%{left:calc(50% - 35px);transform:rotate(520deg) scale(1.2)}100%{left:calc(50% - 35px);top:72%;transform:rotate(700deg);opacity:0}}
-#boom{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(0);font-size:110px;z-index:6;animation:boom .7s .8s forwards}
-@keyframes boom{40%{transform:translate(-50%,-50%) scale(1.4);opacity:1}100%{transform:translate(-50%,-50%) scale(2);opacity:0}}
-#introText{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:46px;font-weight:900;text-shadow:0 0 25px gold;opacity:0;animation:welcomeIn 1.2s 1.6s forwards}
+#intro{position:fixed;inset:0;z-index:1000;background:#000;overflow:hidden;transition:opacity .7s}
+#introVideo{width:100%;height:100%;object-fit:contain;background:#000}
+#introText{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:46px;font-weight:900;text-shadow:0 0 25px gold;background:radial-gradient(circle,#fff7cc,#7dd3fc 45%,#020617 85%);opacity:0;pointer-events:none;transition:opacity .6s}
+#introText.show{opacity:1}
 #introText small{font-size:18px;letter-spacing:5px}
 .vadivelu{width:230px;height:230px;border-radius:50%;object-fit:cover;object-position:top;border:6px solid gold;box-shadow:0 0 35px gold;margin-bottom:12px;animation:b 1s infinite}
-@keyframes welcomeIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
-@keyframes introOut{to{opacity:0;visibility:hidden}}
+#skip{position:absolute;right:16px;bottom:18px;z-index:5;background:#000000aa;padding:10px 16px;border-radius:20px}
+#toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-90px);background:#111827;color:#fff;padding:12px 20px;border-radius:30px;font-size:15px;font-weight:bold;z-index:9999;box-shadow:0 8px 25px #0008;transition:.35s;max-width:85%;text-align:center}
+#toast.show{transform:translate(-50%,0)}
 </style></head><body>
-<div id="intro"><div class="door" id="doorL"></div><div class="door" id="doorR"></div>
-<div id="stone">🪨</div><div id="boom">💥</div>
-<div id="introText"><img class="vadivelu" src="https://littletalks.in/wp-content/uploads/2020/07/Vadivelu.jpg">✨ WELCOME ✨<small>BUNK DETECTOR</small></div></div>
+<div id="toast"></div>
+<div id="intro">
+<video id="introVideo" src="intro.mp4" autoplay muted playsinline></video>
+<button id="skip" onclick="finishIntro()">Skip ⏭️</button>
+<div id="introText"><img class="vadivelu" src="https://littletalks.in/wp-content/uploads/2020/07/Vadivelu.jpg">✨ WELCOME ✨<small>BUNK DETECTOR</small></div>
+</div>
 <div id="lightning"></div><div class="cloud" style="left:-15px">☁️</div><div class="cloud" style="right:-15px">☁️</div>
 <h1>🎓 Bunk Detector</h1><div id="clock"></div><div id="danger">⚠️ DANGER ⚠️<br>ABSENT!</div>
-<audio id="ring" loop src="https://www.soundjay.com/misc/sounds/police-siren-1.mp3"></audio>
 <div id="faceCheck"><h2>📸 FACE VERIFY PANNU!</h2><p>Neeye class la irukiya nu check pandrom</p>
 <div id="count">60</div><button class="join" style="max-width:320px" onclick="verifyNow()">✅ VERIFY NOW</button></div>
 <div id="welcome"><div class="box"><div style="font-size:70px">🎓</div><h2 class="welcome3D">WELCOME!</h2>
@@ -63,7 +60,7 @@ li{list-style:none;text-align:left;padding:8px;border-bottom:1px solid #eee}ul{p
 <button class="welcomeBtn teacherBtn" onclick="goTeacher()">👨‍🏫 I'M TEACHER</button></div></div>
 <div id="student" style="display:none"><div class="box"><h2>🎓 Student Join</h2>
 <input id="name" placeholder="Name"><input id="pin" placeholder="PIN">
-<video id="video" autoplay muted playsinline></video><br>
+<video id="video" autoplay muted playsinline></video>
 <button class="faceBtn" onclick="registerFace()">📸 Register</button>
 <button class="faceBtn" onclick="verifyFace()">✅ Verify</button>
 <div id="faceResult"><b>Camera loading...</b></div>
@@ -83,7 +80,16 @@ li{list-style:none;text-align:left;padding:8px;border-bottom:1px solid #eee}ul{p
 <input id="search" placeholder="🔍 Search name..." oninput="load()"><ul id="live"></ul></div>
 </div></div>
 <script>
-let $=id=>document.getElementById(id);
+let toastTimer,realAlert=window.alert;
+window.alert=function(msg){if(String(msg).length>90)return realAlert(msg);let t=document.getElementById("toast");t.innerText=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600)};
+let $=id=>document.getElementById(id),introDone=false;
+function finishIntro(){if(introDone)return;introDone=true;$("introVideo").pause();$("skip").style.display="none";$("introText").classList.add("show");setTimeout(()=>{$("intro").style.opacity=0;setTimeout(()=>$("intro").remove(),750)},2600)}
+let iv=$("introVideo");
+iv.addEventListener("loadedmetadata",()=>{iv.currentTime=9.3;iv.play().catch(()=>{})});
+iv.addEventListener("timeupdate",()=>{if(iv.currentTime>=15.2)finishIntro()});
+iv.addEventListener("ended",finishIntro);
+iv.addEventListener("error",()=>setTimeout(finishIntro,800),true);
+setTimeout(finishIntro,9000);
 setInterval(()=>{let n=new Date();$("clock").innerText="📅 "+n.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" | 🕐 "+n.toLocaleTimeString("en-IN")},1000);
 for(let i=0;i<60;i++){let r=document.createElement("div");r.className="rain";r.style.left=Math.random()*110+"vw";r.style.animationDuration=(.45+Math.random()*.5)+"s";r.style.animationDelay=-Math.random()+"s";document.body.append(r)}
 (function thunder(){let l=$("lightning");l.style.opacity=.9;setTimeout(()=>l.style.opacity=0,100);setTimeout(()=>l.style.opacity=.7,200);setTimeout(()=>l.style.opacity=0,320);setTimeout(thunder,4000+Math.random()*5000)})();
@@ -95,23 +101,24 @@ function goStudent(){show("student");startCam()}function goTeacher(){show("teach
 if(location.pathname.includes("teacher"))goTeacher();else if(location.pathname.includes("student"))goStudent();
 function flowers(){for(let i=0;i<40;i++){let d=document.createElement("div");d.className="flower";d.innerText=["🌸","🌼","🌺","🌷"][i%4];d.style.left=Math.random()*100+"vw";document.body.append(d);setTimeout(()=>d.remove(),2600)}}
 function danger(){$("danger").style.display="flex";setTimeout(()=>$("danger").style.display="none",1300)}
+function naaiVoice(name){let count=0;function speak(){let u=new SpeechSynthesisUtterance("Endha naai da adhu! "+name+" bunk adichitaan!");u.lang="ta-IN";u.rate=.85;u.pitch=.5;let v=speechSynthesis.getVoices();u.voice=v.find(x=>x.lang.startsWith("ta"))||v.find(x=>x.lang.includes("IN"))||v[0];u.onend=()=>{if(++count<3)speak()};speechSynthesis.speak(u)}speechSynthesis.cancel();speak()}
 async function startCam(){if(cam)return;try{let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});$("video").srcObject=s;await $("video").play();cam=true;$("faceResult").innerText="Model loading...";await faceapi.nets.tinyFaceDetector.loadFromUri(M);await faceapi.nets.faceLandmark68Net.loadFromUri(M);await faceapi.nets.faceRecognitionNet.loadFromUri(M);model=true;$("faceResult").innerText="✅ Ready! Register pannu"}catch(e){$("faceResult").innerText="❌ "+e.message}}
 async function getFace(){if(!cam||!model)return null;let x=await faceapi.detectSingleFace($("video"),new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();return x&&x.descriptor}
-async function registerFace(){let n=$("name").value.trim(),f=await getFace();if(!n||!f)return alert("Name / Face check pannu");localStorage.setItem("face_"+n,JSON.stringify([...f]));faceOk=true;$("faceResult").innerText="✅ Registered"}
-async function verifyFace(){let s=localStorage.getItem("face_"+$("name").value.trim()),f=await getFace();if(!s||!f)return alert("First Register / Face check");faceOk=faceapi.euclideanDistance(new Float32Array(JSON.parse(s)),f)<.6;$("faceResult").innerText=faceOk?"✅ Verified":"❌ Match aagala"}
+async function registerFace(){let n=$("name").value.trim(),f=await getFace();if(!n||!f)return alert("Name / Face check pannu");localStorage.setItem("face_"+n,JSON.stringify([...f]));faceOk=true;$("faceResult").innerText="✅ Registered";alert("✅ Face Registered")}
+async function verifyFace(){let s=localStorage.getItem("face_"+$("name").value.trim()),f=await getFace();if(!s||!f)return alert("First Register / Face check");faceOk=faceapi.euclideanDistance(new Float32Array(JSON.parse(s)),f)<.6;$("faceResult").innerText=faceOk?"✅ Verified":"❌ Match aagala";alert(faceOk?"✅ Face Verified":"❌ Face Match Aagala")}
 $("name").oninput=()=>faceOk=false;
 function startFaceTimer(){clearTimeout(faceTimer);faceTimer=setTimeout(showFaceCheck,FACE_GAP)}
 function showFaceCheck(){$("faceCheck").style.display="flex";let sec=60;$("count").innerText=sec;countTimer=setInterval(()=>{sec--;$("count").innerText=sec;if(sec<=0)faceFail()},1000)}
-async function verifyNow(){let saved=localStorage.getItem("face_"+myName),f=await getFace();if(saved&&f&&faceapi.euclideanDistance(new Float32Array(JSON.parse(saved)),f)<.6){clearInterval(countTimer);$("faceCheck").style.display="none";alert("✅ Verified!");startFaceTimer()}else alert("❌ Face match aagala! Un mugam kaatu")}
+async function verifyNow(){let saved=localStorage.getItem("face_"+myName),f=await getFace();if(saved&&f&&faceapi.euclideanDistance(new Float32Array(JSON.parse(saved)),f)<.6){clearInterval(countTimer);$("faceCheck").style.display="none";alert("✅ Verified!");startFaceTimer()}else alert("❌ Face match aagala!")}
 function faceFail(){clearInterval(countTimer);clearInterval(ht);clearInterval(lt);$("faceCheck").style.display="none";$("status").innerText="🚨 FACE VERIFY PANNALA - BUNK!";danger();fetch(`/mark/${myName}/absent`)}
 function distance(a,b){let x=(a-LAT)*Math.PI/180,y=(b-LON)*Math.PI/180,z=Math.sin(x/2)**2+Math.cos(LAT*Math.PI/180)*Math.cos(a*Math.PI/180)*Math.sin(y/2)**2;return 12742000*Math.atan2(Math.sqrt(z),Math.sqrt(1-z))}
 function checkLoc(){if(bunk)return;navigator.geolocation.getCurrentPosition(p=>{let d=distance(p.coords.latitude,p.coords.longitude);$("loc").innerText="📍 "+Math.round(d)+"m";if(d>30){bunk=true;localStorage.setItem("bunked_"+myName,1);clearInterval(ht);clearInterval(lt);$("status").innerText="🚨 BUNK "+Math.round(d)+"m";danger()}})}
-function join(){myName=$("name").value.trim();let pin=$("pin").value;if(!myName||!pin)return alert("Name+PIN");if(!faceOk)return alert("Face Register/Verify pannu");if(localStorage.getItem("bunked_"+myName))return alert("Already BUNK");navigator.geolocation.getCurrentPosition(p=>{if(distance(p.coords.latitude,p.coords.longitude)>30)return alert("Class la illa");fetch(`/request-join?name=${myName}&pin=${pin}`).then(r=>r.text()).then(x=>{if(x=="WRONG_PIN"||x=="NOT_FOUND")return alert(x);$("status").innerText="⏳ Waiting approval";startFaceTimer();checkLoc();lt=setInterval(checkLoc,10000);ht=setInterval(()=>{fetch("/heartbeat?name="+myName);fetch("/live").then(r=>r.json()).then(d=>{if(d[myName])$("status").innerText=myName+" : "+d[myName]})},5000)})},()=>alert("Location Allow pannu"))}
+function join(){myName=$("name").value.trim();let pin=$("pin").value;if(!myName||!pin)return alert("Name+PIN podu");if(!faceOk)return alert("Face Register/Verify pannu");if(localStorage.getItem("bunked_"+myName))return alert("Already BUNK");navigator.geolocation.getCurrentPosition(p=>{if(distance(p.coords.latitude,p.coords.longitude)>30)return alert("📍 Class la illa");fetch(`/request-join?name=${myName}&pin=${pin}`).then(r=>r.text()).then(x=>{if(x=="WRONG_PIN"||x=="NOT_FOUND")return alert(x);$("status").innerText="⏳ Waiting approval";alert("⏳ Teacher approval waiting");startFaceTimer();checkLoc();lt=setInterval(checkLoc,10000);ht=setInterval(()=>{fetch("/heartbeat?name="+myName);fetch("/live").then(r=>r.json()).then(d=>{if(d[myName])$("status").innerText=myName+" : "+d[myName]})},5000)})},()=>alert("Location Allow pannu"))}
 function sendLeave(){let n=$("name").value,p=$("pin").value,d=$("leaveDate").value,r=$("leaveReason").value;if(!n||!p||!d||!r)return alert("Ellame podu");fetch(`/leave-request?name=${encodeURIComponent(n)}&pin=${p}&date=${d}&reason=${encodeURIComponent(r)}`).then(x=>x.text()).then(alert)}
-function login(){fetch("/teacher-login?password="+$("pass").value).then(r=>r.text()).then(x=>{if(x=="OK"){$("loginBox").style.display="none";$("dashboard").style.display="block";$("ring").play().then(()=>$("ring").pause()).catch(()=>{});load();setInterval(load,3000)}else $("msg").innerText="❌ Wrong Password"})}
+function login(){fetch("/teacher-login?password="+$("pass").value).then(r=>r.text()).then(x=>{if(x=="OK"){$("loginBox").style.display="none";$("dashboard").style.display="block";speechSynthesis.getVoices();load();setInterval(load,3000)}else $("msg").innerText="❌ Wrong Password"})}
 function load(){fetch("/leave-pending").then(r=>r.json()).then(l=>$("leaves").innerHTML=l.map(x=>`<li><b>${x.name}</b> ${x.date}<br>${x.reason}<br><button class="approve" onclick="leaveAct(${x.id},'approve')">Approve ✅</button><button class="reject" onclick="leaveAct(${x.id},'reject')">Reject ❌</button></li>`).join("")||"No leave");
 fetch("/pending").then(r=>r.json()).then(l=>$("pending").innerHTML=l.map(n=>`<li>${n} <button class="approve" onclick="act('approve','${n}')">Approve ✅</button><button class="reject" onclick="act('reject','${n}')">Reject ❌</button></li>`).join("")||"Nobody waiting");
-fetch("/live").then(r=>r.json()).then(data=>{let s=$("search").value.toLowerCase(),h="";for(let n in data){if(s&&!n.toLowerCase().startsWith(s))continue;if((data[n].includes("BUNK")||data[n].includes("ABSENT"))&&!old.includes(n)){danger();$("ring").play().catch(()=>{});if(navigator.vibrate)navigator.vibrate([500,200,500,200,500]);alert("🚨 "+n+" FACE VERIFY FAIL / BUNK!");$("ring").pause();old.push(n)}if(data[n].includes("JOINED"))old=old.filter(x=>x!=n);let e=`<button class="absent" onclick="mark('${n}','absent')"><svg viewBox="0 0 200 100"><path fill="#7c2d12" stroke="#431407" d="M100 22 C104 14 114 14 116 20 L123 24 L114 29 C130 20 150 8 172 4 L162 16 L182 10 L168 22 L190 20 L172 32 L192 34 L168 44 C150 52 132 54 120 52 L128 72 L116 66 L112 82 L104 70 L100 84 L96 70 L88 82 L84 66 L72 72 L80 52 C68 54 50 52 32 44 L8 34 L28 32 L10 20 L32 22 L18 10 L38 16 L28 4 C50 8 70 20 86 29 L84 20 C88 14 96 14 100 22 Z"/></svg><span class="absentText">ABSENT</span><span class="ball ballGreen"></span><span class="ball ballWhite"></span></button>`;h+=`<li><b>${n}</b> : ${data[n]} ${data[n].includes("JOINED")?`<button class="present" onclick="mark('${n}','present')">Present</button>`:""}${e}<button class="history" onclick="hist('${n}')">History</button></li>`}$("live").innerHTML=h||"Name illa"})}
+fetch("/live").then(r=>r.json()).then(data=>{let s=$("search").value.toLowerCase(),h="";for(let n in data){if(s&&!n.toLowerCase().startsWith(s))continue;if((data[n].includes("BUNK")||data[n].includes("ABSENT"))&&!old.includes(n)){danger();naaiVoice(n);if(navigator.vibrate)navigator.vibrate([500,200,500]);setTimeout(()=>alert("🚨 "+n+" BUNK!"),2600);old.push(n)}if(data[n].includes("JOINED"))old=old.filter(x=>x!=n);let e=`<button class="absent" onclick="mark('${n}','absent')"><svg viewBox="0 0 200 100"><path fill="#7c2d12" stroke="#431407" d="M100 22 C104 14 114 14 116 20 L123 24 L114 29 C130 20 150 8 172 4 L162 16 L182 10 L168 22 L190 20 L172 32 L192 34 L168 44 C150 52 132 54 120 52 L128 72 L116 66 L112 82 L104 70 L100 84 L96 70 L88 82 L84 66 L72 72 L80 52 C68 54 50 52 32 44 L8 34 L28 32 L10 20 L32 22 L18 10 L38 16 L28 4 C50 8 70 20 86 29 L84 20 C88 14 96 14 100 22 Z"/></svg><span class="absentText">ABSENT</span><span class="ball ballGreen"></span><span class="ball ballWhite"></span></button>`;h+=`<li><b>${n}</b> : ${data[n]} ${data[n].includes("JOINED")?`<button class="present" onclick="mark('${n}','present')">Present</button>`:""}${e}<button class="history" onclick="hist('${n}')">History</button></li>`}$("live").innerHTML=h||"Name illa"})}
 function act(t,n){fetch(`/${t}/${n}`).then(load)}
 function leaveAct(id,t){fetch(`/leave-${t}/${id}`).then(r=>r.text()).then(m=>{alert(m);load()})}
 function mark(n,t){t=="present"?flowers():danger();fetch(`/mark/${n}/${t}`).then(r=>r.text()).then(m=>{setTimeout(()=>alert(m),700);load()})}
